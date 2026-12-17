@@ -1,291 +1,233 @@
 # TENTACODE
 
-A local web app for browsing **the images you've attached to your Claude Code sessions** and **tracking those conversations**.
+**Assemble agents from many providers into one engineering loop, and watch them work.**
 
-It reads Claude Code's own session transcripts straight off disk — nothing is uploaded, nothing leaves your machine. Point it at `~/.claude/projects` and it builds a searchable index of every session, every turn, and every attached image.
+Tentacode puts a strong model in the lead and cheaper models from other providers on the coding.
+The lead plans and splits the work. Coders on DeepSeek, Gemini, Claude or a local Ollama model
+build their parts at the same time. Every part is proved by a check that runs with no model in it,
+and failures go back round the loop until they pass. The whole run is drawn live, and its cost is
+counted per agent.
+
+It runs on your own computer, as a desktop app or a local web app. It drives the `claude` CLI and
+the other providers' own programs and APIs; your keys stay in a file on your machine.
 
 ---
 
-## What it does
+## The loop
 
-**Image gallery** — every image you've ever attached, across all projects, in one grid. Filter by provider, project, session, media type, or free-text; sort by date or size; open any image full-screen with metadata and a download button. Identical images are stored once and badged with how many places they appear in.
+```
+   request
+      │
+      ▼
+  ┌────────┐   map of the code    ┌──────────────┐
+  │  Lead  │ ◄──────────────────  │  code index  │   exact names and lines, no model
+  │ (Opus) │                      └──────────────┘
+  └───┬────┘
+      │ dispatch: modules, each owning its files, each with a check
+      ▼
+  ┌─────────────────────── Scheduler (loop-mcp.js) ───────────────────────┐
+  │  coder ─ coder ─ coder ─ coder ─ coder      DeepSeek · Gemini · Claude │
+  │    │ edits its own files, runs its check, fixes what fails            │
+  │    ▼                                                                  │
+  │  PASS ──► handed back to the lead at once, while the rest is written   │
+  │  FAIL ──► the coder again;  stuck ──► held for the lead, with why      │
+  └───────────────────────────────┬────────────────────────────────────────┘
+                                  │ every check again (no model) + the diff
+                                  ▼
+                       Lead reviews against the request
+                       ── defect? ──► dispatch that module again
+                       ── clean   ──► answer
+```
 
-**Conversation tracking** — open any session to read its full timeline: your prompts, the model's replies, thinking blocks, tool calls and their results, and the images inline where they were attached. Subagent (sidechain) transcripts are merged in and tagged, so you can see the delegated work in context.
+What makes it a loop rather than a chain:
 
-**Grouped by provider** — sessions are grouped by the model provider that served them (Claude, DeepSeek, Ollama, and others), and can be filtered down to a single provider from the sidebar. Provider is not recorded in the transcript, so it is inferred from the models that actually served turns — see [Provider detection](#provider-detection).
+- **Checks, not opinions.** A module is done when its check (its tests, the build) exits 0, run by
+  the Scheduler itself. A coder's own "done" is not the proof.
+- **Failures come back with their evidence.** The failing output goes to the coder; a coder that
+  cannot fix it goes to the lead with its report and the output, so the lead decides on facts.
+- **Work overlaps.** Finished parts reach the lead while others are still being written, and a
+  change the user asks for mid-work reaches the lead without stopping the coders.
+- **Nothing is written twice by two coders.** Each module owns its files; the app refuses a plan
+  with a file in two modules, and never starts two coders on the same file.
 
-**Live updates, two ways** — a WebSocket pushes changes as they happen; if the socket can't connect or drops, the client automatically falls back to polling `/api/events` and catches up from a cursor. The header always shows which transport is currently carrying updates, so you're never guessing whether the view is stale.
+---
+
+## Providers and their roles
+
+| Provider | How Tentacode reaches it | Used as | You need |
+|---|---|---|---|
+| **Claude** (Fable, Opus, Sonnet, Haiku) | the `claude` CLI, your sign-in | the lead; Claude crew members; the progress desk (Haiku) | Claude Code installed and signed in |
+| **DeepSeek** V4.1 flash | DeepSeek's API (OpenAI-compatible, with tool calls) | coders working as agents; the code map's file descriptions | an API key, pasted on the Keys page |
+| **Gemini** (Hydrogen and others) through **Google AI Pro** | Google's Antigravity CLI (`agy`), unmodified, run headless | coders working as agents, with their own file tools | the `agy` program, signed in to your Google account |
+| **Gemini** API | Google's OpenAI-compatible address | coders, before DeepSeek ("Gemini key coders") | a Gemini API key |
+| **Ollama** (local or its cloud models) | Ollama's local server | the whole conversation, lead included; a DeepSeek fallback | Ollama running |
+
+Choose them on two pages of the app:
+
+- **Keys** (`/keys`): paste a key, see which models it can use, pick the coder and its model and
+  effort. Keys are kept in `secrets.json` in the data folder and never sent anywhere else, returned
+  by the API, or written to a log.
+- **Crews** (`/crews`): what each crew is made of, the model of each Claude member, how many coders
+  work at once, how the coders work, and the lead's effort.
+
+A Gemini coder run through Antigravity has its command tool switched off: it reads and edits files
+with its own tools, and the Scheduler runs the checks.
+
+---
+
+## Crews
+
+Every conversation chooses a crew when it starts:
+
+| Crew | Lead | Coders | How the work is done |
+|---|---|---|---|
+| **Worker coders** | the model you pick (Opus in the measurements below) | DeepSeek, or Gemini through Antigravity (Keys page) | modules dispatched to coder agents, everything below |
+| **Gemini key coders** | the model you pick | Gemini through an API key, then DeepSeek | the same |
+| **Claude crew** | the model you pick | Claude sub-agents (Haiku unless the Crews page says otherwise) | planner, coders, tester and reviewer as Claude agents |
+| **One agent** | | | one agent does everything itself |
+
+In a worker crew:
+
+- **The lead plans from a map.** `map` gives it every source file with what it is for, what it
+  exports and who uses it, read from the code by an index (no model, about a second for a project
+  it has not seen and milliseconds after). It opens a file only to quote it.
+- **The lead dispatches modules.** One call: each module owns its files, says which modules it comes
+  after, and has a check (its own tests where they exist, or the project's build).
+- **Coders are agents.** A coder reads what it needs (it is handed its own files and the code its
+  task names), edits in place, runs its check and fixes what fails. It can change only the files its
+  module owns and runs no command but its check.
+- **The Scheduler runs the loop** (`server/src/loop-mcp.js`, an MCP server the lead and coders
+  share): it starts coders as modules become free, runs checks, retries timeouts and unreachable
+  services, holds a module whose coder cannot get it to pass (six failed checks, or two turns with
+  no change and a report that the fault is elsewhere) for the lead, and judges modules that share
+  one check together.
+- **The lead reviews.** When every module passes, every check runs again and the lead gets the diff
+  of what it has not seen yet. A defect is dispatched again to the same module.
+- **A progress desk answers questions while the crew works.** A message sent during the work is
+  answered in a few seconds by a small model (Haiku) from the crew's board, without interrupting
+  the lead. A message that changes the work is passed to the lead mid-work instead.
+
+### Measured
+
+Four hard tasks, Opus lead with Gemini Hydrogen (low effort) coders, each scored by acceptance
+checks the crew never saw, then two of them run again after the loop was tightened:
+
+| Task | Time | Opus | Hidden checks |
+|---|---|---|---|
+| Spreadsheet formula engine, from an empty folder | 9m 56s, then **4m 05s** | $1.43, then **$1.08** | 56 of 56 both times |
+| Split a 1,337-line module, behaviour unchanged | 5m 06s | $0.79 | 9 of 9 |
+| A code scanner across ten languages | 8m 21s | $0.85 | 32 of 33 |
+| A feature, while a project manager writes in five times | 5m 19s, then **4m 14s** | $1.24, then **$0.90** | 26 of 26 both times |
+
+One run per task each way, so treat the times as indications. The scripts, task texts and
+acceptance checks are in [bench/](bench/README.md).
+
+---
+
+## Other ways to assemble agents
+
+**Missions** (the Crew tab). A planner turns a goal into tasks, each naming a builder and a check;
+builders work in parallel on tasks whose files do not overlap; every finished task goes to a new
+verifier that has not seen the builder's reasoning; a fail goes back to the same builder. Agents
+are Markdown files in `~/.tentacode/agents/<id>.md` (frontmatter for settings, body for
+instructions); twelve ship with the app (`server/src/agent-library.js`). Each agent's limits are
+set by `disallowedTools`, `askTools` (approved by you every time, outranking "always allow" in your
+own Claude settings), `allowedTools` and `mcpServers`.
+
+**Teams and pipelines.** A team is built from a manifest (`server/scripts/import-manifest.js`) and
+runs a request through its workflow (`server/src/pipelines.js`): agents and script steps, branches
+that run in parallel, joins, gates where a person approves before anything goes out, and saved
+routes ("pathways") for a kind of task.
+
+**Side jobs.** A second agent started from inside a conversation, working in the same folder at
+the same time; its report is handed to the conversation's agent with your next message.
+
+The full design document, also served by the app at `/docs`, is
+[docs/agent-orchestration-framework.html](docs/agent-orchestration-framework.html).
+
+---
+
+## Watching it work
+
+- **Map.** Every agent's calls drawn live as they happen: **Graph** (the project as a force graph,
+  sparks from each agent to the file it touches), **Cards** (one card per file or terminal with the
+  write streaming in), **Flow** (agents, files and what imports them, left to right), **Lanes** (one
+  lane per agent along its path), and **Loop** (lead, Scheduler, coders and checks of a crew).
+- **Audit.** What every turn cost, per agent and per model, against what the same tokens would have
+  cost on Opus alone, and every failed check kept for comparison.
+- **Conversations.** Every Claude Code session on the machine, from any folder, read from its
+  transcript: the full timeline with tool calls and sub-agents, every attached image in a gallery,
+  grouped by the provider that served it. A conversation can be continued from here.
 
 ---
 
 ## Requirements
 
-- Node.js 18+ (developed against Node 24)
-- A Claude Code installation with session history in `~/.claude/projects`
+- Node.js 18 or later (developed against Node 24)
+- Claude Code (`claude`) installed and signed in
+- For other providers: a DeepSeek or Gemini API key, the Antigravity CLI, or Ollama (see above)
 
----
-
-## Setup
+## Setup and run
 
 ```bash
-cd "Agent Workspace"
-npm run setup     # installs server/ and web/ dependencies
+npm run setup     # installs server/, web/ and desktop/ dependencies
 ```
 
-## Run
-
-**Development** (Vite dev server with hot reload + API on port 4517):
+**Development** (Vite with hot reload on 4518, the engine on 4517):
 
 ```bash
 npm run dev
 ```
 
-Then open **http://localhost:4518**.
-
-**Production** (single server, no dev tooling):
+**Local web app** (one server, no dev tooling), then open http://localhost:4517:
 
 ```bash
 npm run build
 npm start
 ```
 
-Then open **http://localhost:4517**.
-
-**Desktop app** (its own window, no browser or terminal):
+**Desktop app:**
 
 ```bash
-npm run desktop        # build the UI, then open the app from source
-npm run desktop:dist   # compile it: desktop/release/Tentacode-Setup-<version>.exe (installer)
-                       #         and desktop/release/Tentacode-Portable-<version>.exe (single file)
+npm run desktop        # build the interface, then open the app from source
+npm run desktop:dist   # build desktop/release/Tentacode-Setup-<version>.exe
 ```
 
-The desktop app is an Electron shell (`desktop/main.js`) around the same server and UI:
+The desktop app is an Electron shell (`desktop/main.js`) around the same engine. It starts the
+engine and stops it, and every agent it started, when the window closes. If an engine is already
+running on 4517 it attaches to it instead. The installed app keeps its data in
+`%APPDATA%\Tentacode`; logs are in `%APPDATA%\Tentacode\logs`.
 
-- It starts the server as a child process and stops it — and every agent it started — when the
-  window closes. If agents are mid-task it asks first.
-- If a Tentacode server is already running on port 4517 (`npm start`), the window attaches to it
-  instead of starting a second one, and leaves it running on quit.
-- From source it shares this folder's `.cache/`. The installed app keeps its index and extracted
-  images in `%APPDATA%\Tentacode\cache`, so its first launch re-indexes your transcripts.
-- Logs: `%APPDATA%\Tentacode\logs\shell.log` (the shell) and `server.log` (the server).
-- It needs the `claude` CLI installed, like the browser version; it is not bundled.
-
-**Updating an installed copy without reinstalling.** The installed program is a shell (Electron,
-370 MB) around an engine (server, interface, docs, agents; about 2 MB). A feature changes only the
-engine, so:
+**Updating an installed copy without reinstalling.** The engine (server, interface, docs, agents;
+about 3 MB) can be replaced on its own:
 
 ```bash
 npm run desktop:update -- --notes "what changed"   # deliver to the copy installed on this computer
-npm run desktop:update -- --out <folder>            # or write it out, to copy to another computer's
-                                                    # %APPDATA%\Tentacode\updates\incoming
+npm run desktop:update -- --out <folder>            # or write it out for another computer
 ```
 
-The app shows "An update is ready" and applies it on request or at its next start; an update that
-does not start is rolled back (`desktop/main.js`, "engine"). A change to `desktop/main.js` itself,
-or a new server library, still needs `npm run desktop:dist`.
+The app applies it on request or at its next start, and rolls back an update that does not start.
+A change to `desktop/main.js`, or a new server library, needs `npm run desktop:dist`.
 
 ---
 
-## Crew: several agents on one goal
+## Where things live
 
-The **Crew** tab is a small agent framework on top of the runs above. The full technical documentation
-(also served by the app at `/docs`, and shown in its **Docs** tab) —
-agent design, the mission loop, workflow patterns, what is built and what is planned — is
-[docs/agent-orchestration-framework.html](docs/agent-orchestration-framework.html). The same document holds the
-work inventory (every app and kind of request, counted from the conversation logs on this
-machine), the MCP servers, and the roster of agents to develop. To refresh those figures:
+| What | Where |
+|---|---|
+| Keys | `~/.tentacode/secrets.json` |
+| Coder settings, crew settings | `~/.tentacode/workers.json`, `crew.json` |
+| Agents, missions, pipelines | `~/.tentacode/agents/`, `missions/`, `pipelines/` |
+| Code maps and indexes of your projects | `~/.tentacode/maps/` |
+| Conversation index and extracted images | `.cache/` (from source) or `%APPDATA%\Tentacode\cache` (installed) |
+| Each crew run's plan, checks and coder log | `<cache>/runs/<run>.loop.json` and `.pool.jsonl` |
 
-```bash
-node server/scripts/inventory/mine2.js <data-folder>       # read the logs (a few minutes)
-node server/scripts/inventory/group.js <data-folder>       # group into lines of work
-node server/scripts/inventory/build-doc.js <data-folder> docs <data-folder>/inventory.html
-node server/scripts/inventory/merge-into-framework.js docs/agent-orchestration-framework.html <data-folder>/inventory.html
-```
+Tentacode never writes to `~/.claude`. It reads the transcripts there, following only what was
+added to a file since it last looked, with one system watch on the folder.
 
-Use a data folder outside the repository: `mine2.js` writes the text of your requests there.
-
-**Agents** are definitions, not processes: Markdown files in `~/.tentacode/agents/<id>.md`
-(frontmatter for the settings, the body for the instructions). Twelve ship with the app
-(`server/src/agent-library.js`) and can be edited or reset; any number of custom ones can be added.
-
-| Agent             | Does                                                        | Limits (defaults)                                              |
-| ----------------- | ----------------------------------------------------------- | -------------------------------------------------------------- |
-| Persona           | The crew's identity: values, voice, who it works for. Placed in front of every agent's instructions | Not a worker. No edit or shell tools |
-| In My Own Words   | Says the goal back in its own words before a mission is planned | Sonnet. No edit or shell tools. `context-vault` only |
-| Planner           | Turns the goal into tasks, each with a check and a builder  | Your default model. No edit or shell tools. `context-vault` only |
-| Builder           | Builds one task in any language                             | Sonnet, `auto`. Push and SSH refused. No MCP                   |
-| Verifier          | Reviews a finished task, assuming it has a bug              | Sonnet, `auto`. No edit tools. No MCP                          |
-| Request Analyst   | Turns a pasted client message into a brief                  | No edit or shell tools. `context-vault` only                   |
-| Laravel Builder   | Builds one task in a Laravel app                            | Sonnet, `auto`. Push and SSH refused. No MCP                   |
-| Interface Builder | Builds or improves one screen, proves it with a screenshot  | Sonnet, `auto`. Push and SSH refused. No MCP                   |
-| Data Auditor      | Checks records against what was reported; changes nothing   | Sonnet. No edit tools. Every shell command is approved by you  |
-| QA Tester         | Uses the running app as a user would                        | Sonnet, `auto`. No edit tools. No MCP                          |
-| Release Operator  | Commits, pushes, deploys, with a backup and a check         | No edit tools. Force-push refused. Every push, commit, SSH command and migration is approved by you |
-| Update Writer     | Writes the client-facing update; sends nothing              | Sonnet. No shell. Claude Docs only                             |
-
-**Teams.** Agents can belong to a team (`team`, `teamName` in the file); a team's `memory` agent is
-placed in front of every member's instructions, after the crew identity. A team can be generated
-from a pipeline manifest:
-
-```bash
-node server/scripts/import-manifest.js ../../PROJECTS/Tentacit/automation/manifest.json
-```
-
-That builds the Tentacit social-operations team (13 agents + memory) from the manifest and the
-`tentacode.json` beside it. Document-only agents may write freely in the team's run folder and must
-ask for anything else; only the Publisher may run a WorkM8 step with `--approved`, and each one asks.
-
-Four fields set an agent's limits, and `npm run verify:agents -- <scratch folder>` starts every
-agent for real (on Haiku, about five cents in all) and checks them:
-
-- `disallowedTools` — a tool that does not exist for the agent, or one command that is refused.
-- `askTools` — approved by a person every time. This outranks the "always allow" rules in your own
-  Claude settings, which otherwise apply to every agent.
-- `allowedTools` — may be used without asking.
-- `mcpServers` — `*`, `none`, or the servers it is given (`server/src/mcp.js`).
-
-**A mission** runs them (`server/src/missions.js`):
-
-1. In My Own Words says the goal back; you confirm it or correct it (switch off with
-   `restate: false`). Then the Planner reads the project and replies with a plan. Nothing is built until you approve it
-   (or send it back with changes).
-2. Builders take tasks in parallel — up to the number you chose, and only when the files a task
-   claims do not overlap a running task's, because they share one working folder. The planner
-   names the builder for each task when more than one is defined; the rest go to the Builder.
-3. Every finished task goes to a **new** Verifier process that has not seen the builder's
-   reasoning. A fail goes back to the same builder with the issues; a pass closes the task. A task
-   that runs out of attempts lands in "Needs you", and anything depending on it is blocked.
-
-Every agent is an ordinary run: open it from the board, watch the whole crew on the Map (one lane
-per agent), and answer a permission request on the card it is blocking. History is kept in
-`~/.tentacode/missions/`. `npm run verify:missions` exercises the whole loop with scripted agents,
-at no cost.
-
-Things worth knowing before a first mission:
-
-- **Cost.** Each agent is a full Claude session and pays for its own starting context. Measured on
-  a two-task mission: about $1 per agent on Fable, about $0.20 on Sonnet — $1.72 for the mission
-  with the defaults above, $5 with every agent on Fable.
-- **Permissions.** Runs are started with `--permission-prompt-tool stdio`; without it the CLI has
-  nobody to ask and silently refuses whatever would have prompted.
-- **No isolation between builders.** They edit the same folder. The file claims keep them apart
-  only as far as the plan listed its files correctly.
-
----
-
-## How it works
-
-```
-~/.claude/projects/<project>/<session>.jsonl          <- source of truth
-                      /<session>/subagents/*.jsonl
-                    ↓  streaming parse (never readFileSync)
-        .cache/index.json      sessions + image metadata
-        .cache/images/<sha1>   decoded images, content-addressed
-                    ↓
-        Express REST  +  socket.io  +  chokidar watcher
-                    ↓
-              React UI  (socket, with polling fallback)
-```
-
-**Streaming, not slurping.** The corpus here is ~950 transcript files and roughly 1 GB, and the largest single transcript is 743 MB — past Node's maximum string length. Every read goes through `readline` over a `createReadStream`, so file size is never a constraint.
-
-**Summary index, lazy timelines.** The persisted index holds only one record per session and one per unique image — a few hundred KB. Full message bodies are rebuilt on demand when you open a session, then cached in memory (LRU, 12 sessions). This keeps startup fast despite the size of the underlying data.
-
-**Content-addressed images.** Each image is SHA-1 hashed and written once to `.cache/images/<hash>.<ext>`. Roughly 5,000 image attachments across the corpus collapse to ~2,960 unique files (~418 MB). Rescans skip any hash already on disk, so only genuinely new images cost anything.
-
-**Incremental rescans.** Every transcript is fingerprinted by `mtime` + size. A file that hasn't changed is skipped entirely, which is what makes the file watcher cheap enough to run continuously.
-
-### Provider detection
-
-Transcripts record `message.model` but never a provider, so the provider is derived from the models a session actually used:
-
-| Provider | Matched by | Glyph |
-| --- | --- | --- |
-| Claude | `claude-*` | ◆ |
-| DeepSeek | `deepseek*` | ◇ |
-| Ollama | local model families — `llama*`, `mistral*`, `qwen*`, `phi*`, `gemma*`, and similar | ◈ |
-| OpenAI | `gpt-*`, `o1`/`o3`/`o4` | △ |
-| Google | `gemini*` | ▽ |
-| Unknown | no model recorded | ○ |
-
-`<synthetic>` is a placeholder Claude Code writes for messages that were never actually generated (interruptions, errors). It says nothing about the provider and is excluded, so a session whose only records are synthetic lands in **Unknown** rather than being mislabelled as Claude.
-
-A session that switched models mid-conversation is counted under **every** provider it used, so it can be found under either. That means the per-provider session counts can sum above the total session count — this is intentional, and matches how the filter behaves.
-
-Because the interface is monochrome, providers are distinguished by glyph and weight rather than colour.
-
----
-
-## API
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `GET` | `/api/health` | Liveness, resolved paths, current cursor |
-| `GET` | `/api/stats` | Totals: sessions, projects, images, bytes, per-provider roll-up |
-| `GET` | `/api/providers` | Sessions and images tallied per provider |
-| `GET` | `/api/projects` | Project folders with session/image counts |
-| `GET` | `/api/sessions` | Session summaries — `project`, `search`, `withImagesOnly`, `provider`, `limit`, `offset` |
-| `GET` | `/api/sessions/:id` | One session's summary and metadata |
-| `GET` | `/api/sessions/:id/timeline` | Full conversation, subagents merged (built lazily, then cached) |
-| `GET` | `/api/images` | Image occurrences — `project`, `sessionId`, `mediaType`, `search`, `sort`, `provider`, `limit`, `offset` |
-| `GET` | `/api/images/:hash` | Metadata for one image and everywhere it appears |
-| `GET` | `/api/images/:hash/raw` | The image bytes (`?download=true` to force a save) |
-| `GET` | `/api/events?since=N` | **Polling** — every event after cursor `N`, plus a new cursor |
-| `POST` | `/api/scan?force=true` | Trigger a rescan |
-
-`provider` accepts a comma-separated list (`?provider=claude,deepseek`).
-
-### Socket events
-
-`hello` (carries the current cursor) · `scan:start` · `scan:progress` · `scan:done` · `session:changed` · `session:removed` · `image:added`
-
-Every event carries a monotonic `seq`. The client tracks the highest `seq` it has seen and, if the socket drops, resumes polling from exactly there — so switching transports neither replays nor skips events.
-
----
-
-## Configuration
-
-Environment variables, all optional:
-
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `PORT` | `4517` | API/server port |
-| `HOST` | `127.0.0.1` | Bind address (loopback by default) |
-| `CLAUDE_DIR` | `~/.claude` | Claude Code data directory |
-
-Tunables live in `server/src/config.js` — timeline cache size, watcher debounce, event log length, and the per-message text cap.
-
----
-
-## Command-line scan
-
-Build or refresh the index without starting the server:
-
-```bash
-npm run scan              # incremental
-npm run scan -- --force   # re-read every transcript
-```
-
-Useful for a first run, since the initial scan extracts every image (~418 MB) and takes a minute or two. Later scans only touch what changed.
-
-## Verifying
-
-**Live updates.** With the server running, this checks that both transports actually deliver events — it connects a socket, triggers a scan, and confirms the same events are retrievable by polling:
-
-```bash
-npm run verify
-```
-
-**The interface.** This drives the real app in a headless Chromium over the DevTools protocol and asserts the things that are invisible from the server side: that the boot screen appears and is then replaced, that sessions group by provider, that a provider chip filters both the session list and the gallery, and that the modal pops out *before* it unmounts rather than vanishing.
-
-```bash
-npm start            # in one terminal
-npm run verify:ui    # in another
-```
-
-It needs a Chromium-based browser; set `EDGE_PATH` to point at one if it is not at the default Edge location, and `APP_URL` if the app is not on `127.0.0.1:4517`.
-
-Modal timings are measured inside the page with a `MutationObserver`. Reading them from the driver does not work: `requestAnimationFrame` is throttled in headless mode, and a DevTools round-trip is slow enough to miss a 180ms exit animation entirely.
+Environment variables, all optional: `PORT` (4517), `HOST` (127.0.0.1), `CLAUDE_DIR` (`~/.claude`),
+`TENTACODE_DATA_DIR` (`~/.tentacode`), `TENTACODE_CACHE_DIR`. A second engine for testing must have
+its own port and its own data and cache folders.
 
 ---
 
@@ -293,57 +235,50 @@ Modal timings are measured inside the page with a `MutationObserver`. Reading th
 
 ```
 server/src/
-  config.js     paths, tunables, app name
-  util.js       hashing, image header parsing, provider classification, formatting
-  scanner.js    streaming transcript parser + timeline builder
-  store.js      index, queries, event log
-  indexer.js    scan orchestration (incremental)
-  watcher.js    chokidar -> debounced rescan
-  routes.js     REST + polling endpoint
-  index.js      express + socket.io bootstrap
-  scan-cli.js   headless scan
-
-server/scripts/
-  verify-live.js   asserts socket push and poll pull both deliver
-  verify-ui.js     drives the real UI headless: boot screen, grouping, modal
-
-web/public/
-  logo.png         mark, used in the header and as the favicon
-  tentacode.png    wordmark, used on the boot screen
-  theme.png        source artwork the palette is drawn from
-
-web/src/
-  App.jsx                 view state, live wiring, boot screen gate
-  styles.css              the monochrome circuit theme
-  lib/api.js              REST client
-  lib/useLive.js          socket + polling fallback
-  lib/format.js           display formatters, provider metadata
-  components/
-    Splash.jsx            boot screen
-    StatusBar.jsx         stats, transport pill, scan progress
-    Sidebar.jsx           provider filter, projects, grouped sessions
-    Gallery.jsx           image grid
-    Timeline.jsx          conversation view
-    Lightbox.jsx          full-screen viewer
+  index.js          express + socket.io bootstrap
+  routes.js         REST API
+  runs.js           one conversation = one `claude` process (stream-json), its queue and audit
+  chat-crew.js      the crews: members, the lead's instructions, the Scheduler's settings
+  loop-mcp.js       the Scheduler (MCP server): plan, dispatch, checks, retries, verify, diff
+  deep-agent.js     a coder as an agent on one module (chat-model tools, or a CLI program)
+  deep-coder.js     the older coder: whole files against a test the lead wrote
+  worker-mcp.js     the providers: HTTP (OpenAI-compatible) and CLI workers, prices
+  code-index.js     the code index: definitions and their lines, imports, who uses what
+  code-map.js       the lead's map, from the index
+  progress.js       the progress desk
+  keys.js, crew-page.js, keys.html, crews.html   the Keys and Crews pages
+  agents.js, agent-library.js, missions.js       agents and missions
+  pipelines.js, operator.js                      teams and their workflows
+  audit.js          what every turn cost, per agent
+  scanner.js, indexer.js, watcher.js, store.js   reading the conversations on disk
+web/src/            the React interface (Map views, Loop view, Audit, Crew tab, conversations)
+desktop/            the Electron shell, its build and the update scripts
+docs/               the framework document
+bench/              tests and measurements of the crew (see bench/README.md)
 ```
 
 ---
 
-## The interface
+## Verifying
 
-The theme is taken from the logo: pure black ground, pure white line art, hairline circuit traces, circular vias where traces terminate, and binary digits as texture. There is no hue anywhere — emphasis comes from weight, opacity, and inversion (white block, black text).
+```bash
+npm run verify:missions          # the mission loop with scripted agents, at no cost
+npm run verify:agents -- <dir>   # starts every shipped agent on Haiku and checks its limits
+npm run verify                   # with the engine running: socket and polling both deliver
+npm run verify:ui                # drives the real interface in a headless browser
+```
 
-- **Boot screen** — the TENTACODE wordmark with counter-rotating rings while the first index load settles, then it fades away and the app fades in behind it.
-- **Modals** pop in with a slight overshoot and pop back out on close; the exit animation runs before the dialog unmounts.
-- **Content** fades in on load, with tiles and messages staggered so a large grid resolves rather than snapping in at once.
-- All motion is disabled under `prefers-reduced-motion`.
+The crew's Scheduler, coders and progress desk have their own tests in
+[bench/scheduler](bench/README.md), most of them with stand-in models and no cost.
 
 ---
 
-## Notes and limits
+## Limits
 
-- **Read-only.** The app never writes to `~/.claude`. All derived data lives in `.cache/`, which is safe to delete — it will be rebuilt on the next scan.
-- **First run is the slow one.** It decodes and hashes every attachment. Subsequent runs are incremental.
-- **Timeline build time** for the largest sessions is a second or two on first open, then instant from cache.
-- **No thumbnails.** Images are served whole and lazy-loaded by the browser, which avoids a native image dependency (sharp, etc.) at the cost of more bytes over loopback.
-- Deleting `.cache/index.json` forces a full rebuild on next start.
+- **Coders share one folder.** Ownership of files keeps them apart; there is no private copy per
+  coder. A Gemini coder through Antigravity uses its own file tools, so the app cannot block a write
+  outside its files: it detects it after the turn and reports it to the coder and the lead.
+- **Each Claude agent is a full session** and pays for its own starting context.
+- **The lead is the expensive part.** In the measured runs its own planning and review were the
+  largest share of the time.
+- Windows is the platform it is built and tested on.
