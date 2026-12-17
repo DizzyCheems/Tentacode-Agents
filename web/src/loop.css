@@ -1,0 +1,333 @@
+/* Loop view: the crew as a loop (consultant -> planner -> one loop per step -> tester -> reviewer). */
+
+.loopv {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 14px 12px 24px;
+}
+
+.loopv__legend {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  font: 11px var(--font-mono);
+  color: var(--ink-faint);
+  margin: 0 0 10px 4px;
+}
+.loopv__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.loopv__legend-loop {
+  margin-left: auto;
+  letter-spacing: 0.04em;
+}
+
+.loopv__fit {
+  position: relative;
+}
+.loopv__world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.loopv__svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.loopv__colhead {
+  position: absolute;
+  top: 0;
+  font: 11px var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+/* ---- edges */
+.loopv__edge-base {
+  fill: none;
+  stroke: var(--line-mid);
+  stroke-width: 1.2;
+}
+.loopv__edge--side .loopv__edge-base,
+.loopv__edge--report .loopv__edge-base {
+  stroke-dasharray: 3 5;
+}
+.loopv__edge--loop .loopv__edge-base {
+  stroke: var(--ink-dim);
+}
+.loopv__edge--back .loopv__edge-base {
+  stroke: var(--ink-dim);
+  stroke-dasharray: 6 4;
+}
+.loopv__edge.is-active .loopv__edge-base {
+  stroke: var(--line-strong);
+}
+.loopv__arrow {
+  fill: var(--ink-faint);
+}
+/* The light travelling along a line whose agent is at work. */
+.loopv__edge-flow {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 10 70;
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.9));
+  animation: loopv-flow 1.4s linear infinite;
+}
+@keyframes loopv-flow {
+  to {
+    stroke-dashoffset: -80;
+  }
+}
+.loopv__edge-label {
+  font: 11.5px var(--font-mono);
+  fill: var(--ink-faint);
+  letter-spacing: 0.04em;
+}
+.loopv__edge--loop .loopv__edge-label,
+.loopv__edge--back .loopv__edge-label {
+  fill: var(--ink-dim);
+}
+
+/* ---- boxes */
+.loopv__node {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  background: var(--bg-raised);
+  border: 1px solid var(--line-mid);
+  border-radius: 6px;
+  color: var(--ink);
+  transition:
+    top 0.4s var(--ease-out),
+    opacity 0.3s;
+}
+.loopv__node.is-dim {
+  opacity: 0.55;
+}
+.loopv__node.is-live {
+  border-color: var(--line-strong);
+  box-shadow: var(--glow);
+}
+/* A light running round the border of a box whose agent is working. */
+@property --loopv-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+.loopv__node.is-live::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(from var(--loopv-angle), transparent 0 62%, rgba(255, 255, 255, 0.25) 74%, #fff 86%, transparent 92%);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: loopv-trace 2.4s linear infinite;
+  pointer-events: none;
+}
+@keyframes loopv-trace {
+  to {
+    --loopv-angle: 360deg;
+  }
+}
+
+.loopv__node-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.loopv__glyph {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  background: var(--invert-bg);
+  color: var(--invert-ink);
+  font-size: 11px;
+  flex: none;
+}
+.loopv__title {
+  font: 600 15px var(--font-display);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
+}
+.loopv__status {
+  font: 11px var(--font-mono);
+  color: var(--ink-faint);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 7px;
+  white-space: nowrap;
+  flex: none;
+}
+.loopv__status--working,
+.loopv__status--writing {
+  color: var(--invert-ink);
+  background: var(--invert-bg);
+  border-color: var(--invert-bg);
+}
+.loopv__status--passed,
+.loopv__status--verified {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+.loopv__status--failed {
+  color: var(--ink);
+  border-style: dashed;
+  border-color: var(--ink-dim);
+}
+.loopv__sub {
+  margin-top: 7px;
+  font: 12.5px var(--font-mono);
+  color: var(--ink-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.loopv__check {
+  color: var(--ink-faint);
+}
+
+/* ---- step lanes */
+.loopv__stepid {
+  font: 600 12px var(--font-mono);
+  padding: 1px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  flex: none;
+}
+.loopv__step--failed {
+  border-style: dashed;
+}
+.loopv__step--verified {
+  border-color: var(--line-strong);
+}
+.loopv__steprow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.loopv__who {
+  font: 12px var(--font-mono);
+  color: var(--ink-dim);
+  min-width: 120px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.loopv__who-model:empty {
+  display: none;
+}
+.loopv__who-model {
+  font: 600 10.5px var(--font-mono);
+  color: var(--ink);
+  border: 1px solid var(--line-mid);
+  border-radius: 999px;
+  padding: 0 6px;
+}
+.loopv__model {
+  margin-top: 6px;
+  display: inline-block;
+  font: 600 11px var(--font-mono);
+  color: var(--ink);
+  border: 1px solid var(--line-mid);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+.loopv__marks {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.loopv__marks-label:empty {
+  display: none;
+}
+.loopv__mark {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border-radius: 2px;
+  border: 1.5px solid var(--ink-dim);
+  box-sizing: border-box;
+  position: relative;
+}
+.loopv__mark.is-pass {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.loopv__mark.is-fail::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  bottom: -2px;
+  width: 1.5px;
+  background: var(--ink-dim);
+  transform: translateX(-50%) rotate(45deg);
+}
+/* Timed out or unreachable: not a failure, the Scheduler retries it. */
+.loopv__mark.is-wait {
+  border-style: dashed;
+  border-radius: 50%;
+}
+.loopv__step--queued,
+.loopv__step--held {
+  border-style: dashed;
+  border-color: var(--line-strong);
+}
+.loopv__status--queued,
+.loopv__status--held {
+  color: var(--ink);
+  border-style: dashed;
+  border-color: var(--ink-dim);
+}
+.loopv__mark.is-live {
+  border-color: var(--ink);
+  animation: loopv-pulse 1s ease-in-out infinite;
+}
+@keyframes loopv-pulse {
+  50% {
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
+  }
+}
+
+.loopv__empty {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 14px;
+  border: 1px dashed var(--line-mid);
+  border-radius: 6px;
+  font: 11px/1.5 var(--font-mono);
+  color: var(--ink-faint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loopv__edge-flow,
+  .loopv__node.is-live::before,
+  .loopv__mark.is-live {
+    animation: none;
+  }
+}

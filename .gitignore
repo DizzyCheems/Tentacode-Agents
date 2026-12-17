@@ -1,0 +1,20 @@
+node_modules/
+.cache/
+web/dist/
+*.log
+.DS_Store
+desktop/release/
+desktop/build/payload.json
+desktop/dist/
+server/scripts/out/
+# Folders the bench scripts make next to themselves
+bench/**/*-work/
+bench/**/*-data/
+bench/**/*-data-*/
+bench/**/*.cpuprofile
+bench/**/read-result-*.json
+bench/**/ui-result-*.json
+bench/**/ui2-result-*.json
+bench/**/compare-result.json
+bench/hard-tasks/acceptance/*-result.json
+bench/hard-tasks/acceptance/accept-2-*.txt

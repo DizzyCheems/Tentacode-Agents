@@ -1,0 +1,181 @@
+{
+ "1": {
+  "verdict": "Complete and correct against everything checked. Five coders worked at once; the fifth module needed the lead.",
+  "points": [
+   "**Parallel for real:** the five modules were taken within 4 seconds of each other. The parser, the functions, the evaluator and the dependency graph all passed their checks within 94 seconds.",
+   "**The one failure:** the last module (the sheet API) failed its own tests because it called the row-rewriting function without the leading \"=\". Its coder reported four times that the fault was in `src/rowshift.js`, another module's file, and changed nothing, until it was held after six failed runs.",
+   "**The fix:** the lead read three files, named the exact call that was wrong and dispatched the module again. It passed 69 seconds later.",
+   "**What was built:** 24 files, 2,661 lines: ten source modules (the largest 409 lines), the command, and ten test files.",
+   "**Choices the lead made where the task was silent** are listed in its final answer below (for example, `COUNT` skips an error found inside a range)."
+  ]
+ },
+ "2": {
+  "verdict": "Complete. Not one of the Scheduler's 34 recorded answers differs from the original, and a dispatch to stand-in coders ends the same way.",
+  "points": [
+   "**One coder, one turn.** The lead judged the parts too entangled to hand out separately and gave the whole split to a single coder, which did it in 157 seconds and passed the check on the first run.",
+   "**The result:** `loop-mcp.js` went from 1,337 lines to 109, with seven modules of 96 to 310 lines beside it (state, plan, check, board, diff, pool, tools). The total rose to 1,536 lines because each module has its own header and imports.",
+   "**The lead wrote a strong check itself:** the syntax of every file, the 450-line limit, the exports compared with the original taken from git (names, kinds and the whole tool list), and four requests to the real server over stdio.",
+   "**Cost of that one turn:** about 885,000 tokens in, most of them from cache, on the subscription."
+  ]
+ },
+ "3": {
+  "baseline": "20 of 33 before any work",
+  "verdict": "Mostly done, not ready to use. Twelve of the thirteen target cases are fixed, but one case from the task still fails and nine definitions in real code got worse.",
+  "points": [
+   "**Still wrong, from the task itself:** a Rust function with a `where` clause ends on its first line when its parameters are on one line. The crew's own test covers only the version with parameters over several lines.",
+   "**Regressions found by hand:** of 862 definitions in 31 real files, 852 end where they did, one is now right that was wrong (`LIBRARY` in agent-library.js, lines 46 to 431 instead of 46 to 61), and **nine are now wrong that were right**. All nine are definitions whose value starts on the following line, such as `const leadNative = (list, coders) =>` with the list on the next line: they now end on their first line.",
+   "**Three rounds.** Round 1: the scanner passed its own check after four failed runs, and the tests module was held after six. Round 2: a Rust defect the tests showed. Round 3: a defect the lead found by reading the diff (after a parameter list the scanner looked ahead without limit for a brace).",
+   "**Not Hydrogen alone:** the test file from round 1 asserted things the task never asked for (finding C# methods whose brace is on the next line). The lead used one Claude Haiku coder, $0.009, to put the tests right.",
+   "**Speed kept:** all of server/src parses in 31 ms, against 23 ms before."
+  ]
+ },
+ "4": {
+  "baseline": "1 of 26 before any work",
+  "verdict": "Complete: all 26 hidden checks pass, the 56 checks of task 1 still pass, and the change the project manager asked for during the work (a MEDIAN function) was built and passes.",
+  "points": [
+   "**Five messages from the project manager, each dealt with in 3.8 to 6.9 seconds** (4.5, 6.9, 5.9, 3.8 and 5.1). A sixth was not sent because the crew had already finished. In a quiet test beforehand the same desk answered in 2.1 to 3.1 seconds; with four coders running on this computer it was slower.",
+   "**Four were questions, answered by the progress desk** (Claude Haiku kept open beside the lead, reading the crew's board). The lead never saw them as work: it was told afterwards what had been asked and answered.",
+   "**One was a change to the work** (\"please also add a MEDIAN function\"). The desk recognised it, left it for the lead, and told the project manager so with the state of the work. The lead took it as its second turn the moment the first ended: MEDIAN was written, tested and reported 43 seconds later, 1m 57s after it was asked for.",
+   "**The replies were right against the record, with one omission.** Checked one by one against the coders' log: the counts of parts done, what was being worked on, the files written and the failing check were as recorded. The omission: asked at +4m 20s whether the column part was finished, the desk said \"1 check run with 0 failures\", leaving out that the part's first round had failed three check runs (caused by another part). The board has since been corrected to show earlier rounds.",
+   "**One reply opened with a needless sentence** (\"This is a progress question, so I'm answering it directly\"). The desk is now told to start with the answer.",
+   "**The work itself took two rounds.** In the first, the whole test suite was every part's check and it failed for three coders because of a fourth part's half-written file. They reported that it was not theirs, correctly, and were stopped after two turns each (the rule added earlier today; before it they would have gone on to six failures each). The lead found the cause in the fourth part, had it fixed first and the others verified after it.",
+   "**Cost of the desk:** $0.0034 for the five replies. Opus: $1.13 for the feature and $0.12 for the MEDIAN turn."
+  ]
+ },
+ "5": {
+  "verdict": "Complete: 56 of 56 hidden checks, in 4m 05s for $1.08 of Opus (9m 56s and $1.43 the first time).",
+  "points": [
+   "**One round, nobody stuck.** Five parts, each with its own narrow check; all passed, the last 77 seconds after the first coder started. Seven coder turns in all, against fifteen the first time.",
+   "**Work handed back early.** Two parts (the formula reader and the row shifting) reached the lead 38 seconds after the dispatch, while the other three were still being written. The rest came 35 seconds later, verified.",
+   "**The lead's own time was 140 seconds of the 245**, most of it planning: that is now the largest share by far.",
+   "**A different plan from the first run.** The lead split the work differently this time (the sheet with the dependency graph in one part; the command, package and README in another), so the two runs are the same request, not the same plan."
+  ]
+ },
+ "6": {
+  "baseline": "1 of 26 before any work",
+  "verdict": "Complete: all 26 hidden checks and the 56 of task 1, in 4m 14s for $0.90 of Opus (5m 19s and $1.24 the first time). The feature itself was done in 3m 21s (4m 34s the first time).",
+  "points": [
+   "**No shared-check failure this time.** The lead gave four of the five parts their own narrow check and kept the whole test suite for the one part that ties them together, after the parts it depends on. Every part passed, in one round.",
+   "**Work handed back early, three times.** The lead was given 2 of 5 parts, then the third, then the fourth, within 17 seconds of each other, while the last was still being written. Each cost it a short round trip; the total Opus cost still fell.",
+   "**Progress replies in 2.3, 2.8 and 2.6 seconds**, first words after 1.8 to 2.5, with the board's own line shown at once (2 to 31 ms in the engine). All three matched the record.",
+   "**The change request arrived a second too late to test the new hand-over.** It was scheduled for 3m 20s and the feature finished at 3m 21s, so the MEDIAN request went to the lead as an ordinary message. It was built and passing 32 seconds after that, in a second turn of $0.11. Two later messages were not sent because the crew had finished."
+  ]
+ },
+ "head": {
+  "verdict": "All four tasks were finished, in 5 to 10 minutes each: 28m 42s and **$4.31 of Opus** in total, with about 3.4 million Gemini tokens on the Google subscription. The hidden checks passed **123 of 124**. Task 3 is the one not ready to use: one hidden check fails and a look by hand found nine small regressions. In task 4 a project manager wrote to the crew five times during the work and was answered in **3.8 to 6.9 seconds** each time, without the lead being interrupted.",
+  "points": [
+   "**Hydrogen low writes a lot of correct code in one turn.** In task 2 a single coder moved 1,337 lines into seven modules in one 157-second turn and the result answers exactly like the original. In task 1 four of the five modules passed within 94 seconds of the dispatch.",
+   "**Its weak point is judging whose fault a failing test is.** In task 1 a coder blamed another module's file for a bug that was in its own, and in task 3 a coder wrote tests for things the task never asked for and blamed the other module when they failed. Both times it repeated \"not my file\" until the six-failure limit.",
+   "**The Opus lead is what rescued those.** It read the code, found the real cause and sent back an exact fix, which the coder then applied in 19 to 69 seconds. In task 3 it also found a defect by reading the diff that no test showed.",
+   "**The lead's review is not complete either.** In task 3 it accepted the work with one case from the task still wrong (a Rust `where` clause) and with nine definitions in real code that used to be right and are now wrong.",
+   "**Working in parallel only happened in task 1** (five coders at once). The lead gave task 2 to one coder and task 3 to two, because the files depended on each other.",
+   "**Questions about progress no longer wait for the lead** (task 4). Before, a message sent while the crew worked waited until the lead finished its turn: the first one in task 4 would have waited 3m 54s. Now a small model kept open beside the lead answers from the crew's board in a few seconds, and passes on to the lead only what changes the work."
+  ],
+  "limits": [
+   "**No comparison with Opus working alone.** These tasks were not run that way, so nothing here says which is faster or cheaper. The app's own estimate of the same token traffic at Opus prices is $10.96 for the four; that is a price calculation, not a measured run.",
+   "**One run per task.** Earlier today the same Hydrogen module took between 22 and 199 seconds on different attempts, so the times can move a lot.",
+   "**The acceptance checks are mine**, written from the task text before the runs. They cover what they list and no more: the nine regressions in task 3 were outside them and were found by comparing every definition in 31 real files by hand.",
+   "**Task 3 was not Hydrogen alone.** The lead used one Claude Haiku coder ($0.009) to repair the test file. Tasks 1 and 2 were written by Hydrogen only.",
+   "**Tasks 2 and 3 are Tentacode's own code**, which is consistently formatted and commented. Messier code may go differently."
+  ],
+  "found": [
+   "**Coders were wrongly told that files \"belong to no module\"** and should be put back, five times in task 1 and once in task 3. The cause: each coder started the moment its module was recorded, before the later modules of the same dispatch existed. No coder acted on it in these runs. **Fixed** and applied to the app (update of 12:38 UTC): no coder starts until the whole dispatch is recorded.",
+   "**A coder that answers \"the failure is not in my files\" was asked again until six failures.** That wasted four turns in task 1 and four in task 3, roughly a minute and a half each time, before the lead was told. **Fixed** after these runs and applied (update of 13:21 UTC): after one turn without a change the coder is told to check its own side of the call, after a second the lead is told, with the coder's report and the failing output. Checked with a real Hydrogen low coder: 26 seconds and 3 turns.",
+   "**DeepSeek was still asked for file descriptions** at the start of every conversation and refused each time for lack of credit. **Fixed** and applied: a model that refuses for no credit or a bad key is left alone for six hours.",
+   "**The lead received the same finished work twice** in task 1 (a dispatch and a next_batch sent together): the checks ran a second time and 34,768 characters were sent again, 21 seconds. And when a module was held it was not shown why, so it ran every check again (27 seconds) to see the failure. **Fixed** after these runs and applied.",
+   "**A shared check failed for everybody while one part was half written** (task 4). The lead gave all four parts the same check, the whole test suite. One coder's unfinished file failed it for the three others, who rightly said the failure was not theirs and were stopped; the lead then had to hand all four out again, in order. That cost about 80 seconds of 319. **Fixed** after this run and applied (update of 14:21 UTC): parts that share a check are judged by it together, once all of them have finished a turn; a coder that says the failure is not its own waits for the others instead of being stopped; only a round in which nobody changes anything goes to the lead. Tested with stand-in coders (three scenarios) and with three real Hydrogen low coders sharing `npm test` (one shared run, all pass, 39 seconds). Not yet measured with an Opus lead.",
+   "**The progress board forgot the earlier round** once the lead handed parts out again: asked whether a part was finished, the desk said \"1 check run with 0 failures\" of a part whose first round had failed three. **Fixed** after this run and applied (update of 13:53 UTC): the board now lists earlier rounds that ended without passing.",
+   "**The desk's reply now shows sooner** (added after task 4, update of 14:21 UTC). The board's own one-line count is on the page at once (about 50 ms in the live app), and the desk's answer takes its place as it is written: first words after 2.4 to 4.0 seconds, complete after 3.0 to 4.6, checked in the app with a small job led by Haiku. One message sent 28 seconds after the app had restarted took 4.3 seconds to show anything: the app was still re-reading its transcripts, which stalls the page for seconds at a time. That stall is an older fault of the app and is **not fixed**.",
+   "**The lead waited for every coder, and a change request waited for the lead** (tasks 1 and 4). In task 1 four of five parts had passed 94 seconds after the dispatch, and the lead first saw any of them at 207 seconds. In task 4 a change asked for at +3m 20s reached the lead at +4m 34s, as a second turn. **Changed** after these runs and applied (update of 14:52 UTC): parts that pass or are held are handed to the lead while the others are still being written; a message the desk passes on reaches the lead at its next look at the coders, inside the same turn; two coders are never given the same file at the same time; and the progress desk has a second process on standby. Tested with stand-in coders (5 checks) and live in the app with a Haiku lead: a change request reached the lead 3.8 and 10.8 seconds after it was sent, and was built in the same turn. Not yet measured with an Opus lead."
+  ],
+  "compare": {
+   "lede": "Tasks 1 and 4 were run again in the evening, with the same words, the same Opus lead and the same Hydrogen low coders, after the day's changes to the app. **Together they took 8m 19s instead of 15m 15s (45% less) and $1.98 of Opus instead of $2.67 (26% less)**, and passed the same hidden checks. One run each way: read the table with the cautions under it.",
+   "rows": [
+    [
+     "Whole run",
+     "9m 56s",
+     "4m 05s",
+     "5m 19s",
+     "4m 14s"
+    ],
+    [
+     "Opus cost",
+     "$1.43",
+     "$1.08",
+     "$1.24",
+     "$0.90"
+    ],
+    [
+     "Hidden checks passed",
+     "56 of 56",
+     "56 of 56",
+     "26 of 26",
+     "26 of 26"
+    ],
+    [
+     "Lead planning, until the coders start",
+     "3m 19s",
+     "2m 11s",
+     "1m 40s",
+     "1m 53s"
+    ],
+    [
+     "Coders at work, first start to last finish",
+     "5m 22s",
+     "1m 17s",
+     "2m 23s (feature)",
+     "1m 10s (feature)"
+    ],
+    [
+     "Rounds of handing out work",
+     "2",
+     "1",
+     "2 for the feature",
+     "1 for the feature"
+    ],
+    [
+     "Parts that were stopped or held",
+     "1",
+     "0",
+     "4",
+     "0"
+    ],
+    [
+     "Coder turns",
+     "15",
+     "7",
+     "13",
+     "7"
+    ],
+    [
+     "Lead first had coders' code to read",
+     "8m 47s",
+     "2m 49s",
+     "3m 57s",
+     "2m 06s"
+    ],
+    [
+     "Gemini tokens (subscription)",
+     "1,021,240",
+     "434,217",
+     "622,598",
+     "456,589"
+    ],
+    [
+     "Progress replies, complete after",
+     "none sent",
+     "none sent",
+     "3.8 to 6.9 s",
+     "2.3 to 2.8 s"
+    ]
+   ],
+   "points": [
+    "**What changed for certain.** The lead now gets finished parts while the others are still being written: in task 1 two parts reached it 38 seconds after the dispatch, with three still in work (before, it saw no code until everything had ended). The progress desk answered in 2.3 to 2.8 seconds with the board's line on the page at once (before, 3.8 to 6.9 seconds). Both reruns needed one round of handing out work instead of two.",
+    "**What is probably the changes, but one run cannot prove it.** In task 4 the lead this time gave each part its own narrow check, as its instructions now ask, and nothing failed; before, one shared check failed for four coders. In both reruns no part got stuck, and that is most of the time saved: the first task 1 run lost about four and a half minutes to one stuck part and its repair.",
+    "**What is luck of the run.** The lead planned task 1 in 2m 11s instead of 3m 19s; nothing was changed that should make it think faster. And Hydrogen's own speed moves a lot from run to run.",
+    "**What these reruns did not exercise.** No part failed, so the new handling of a coder that says \"not my file\" and of parts sharing a failing check did not come into play. The change request was scheduled for 3m 20s and the feature finished at 3m 21s, so it went to the lead as an ordinary message, not mid-work. Those paths are tested with stand-in coders and, for the mid-work message, live with a Haiku lead, but not yet in an Opus run.",
+    "**The fear that more round trips would raise the Opus cost did not come true here.** Handing parts back early added three short round trips in task 4, and the cost still fell, because there was no second round of work."
+   ]
+  }
+ }
+}

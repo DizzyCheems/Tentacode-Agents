@@ -1,0 +1,1277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="dark" />
+<title>Tentacode Agent Orchestration Framework — Technical Documentation</title>
+<style>
+  :root {
+    --bg: #000; --raised: #0b0b0b; --ink: #fff; --dim: rgba(255,255,255,.74); --faint: rgba(255,255,255,.5);
+    --ghost: rgba(255,255,255,.3); --line: rgba(255,255,255,.14); --mid: rgba(255,255,255,.28); --strong: rgba(255,255,255,.55);
+    --mono: "Cascadia Code", "JetBrains Mono", Consolas, "SF Mono", monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 20px; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.65 var(--sans); }
+  a { color: var(--ink); text-underline-offset: 3px; }
+  .layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); max-width: 1320px; margin: 0 auto; }
+
+  /* -- contents */
+  nav { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; padding: 26px 18px 30px 24px; border-right: 1px solid var(--line); }
+  nav .brand { font: 700 13px var(--sans); letter-spacing: .3em; margin-bottom: 4px; }
+  nav .sub { font-size: 11.5px; color: var(--faint); margin-bottom: 20px; line-height: 1.45; }
+  nav h4 { margin: 18px 0 6px; font: 700 10px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--ghost); }
+  nav a { display: block; padding: 3px 0; font-size: 13px; color: var(--dim); text-decoration: none; }
+  nav a:hover { color: var(--ink); }
+  nav a span { display: inline-block; width: 26px; font: 11px var(--mono); color: var(--ghost); }
+
+  main { padding: 44px 56px 120px; min-width: 0; }
+  header.top { padding-bottom: 26px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+  header.top .kicker { font: 700 11px var(--sans); letter-spacing: .28em; text-transform: uppercase; color: var(--faint); }
+  h1 { margin: 10px 0 12px; font-size: 34px; line-height: 1.15; letter-spacing: -.01em; }
+  header.top p.lead { max-width: 820px; margin: 0 0 16px; font-size: 16.5px; color: var(--dim); }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 22px; font: 12px var(--mono); color: var(--faint); }
+
+  section { padding-top: 46px; }
+  h2 { margin: 0 0 6px; font-size: 23px; line-height: 1.25; }
+  h2 .n { font: 13px var(--mono); color: var(--ghost); margin-right: 10px; }
+  h3 { margin: 28px 0 8px; font-size: 16.5px; }
+  h4 { margin: 20px 0 6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+  p { margin: 0 0 12px; max-width: 860px; color: var(--dim); }
+  p.intro { color: var(--ink); font-size: 16px; max-width: 860px; }
+  ul, ol { max-width: 840px; margin: 0 0 14px; padding-left: 22px; color: var(--dim); }
+  li { margin-bottom: 5px; }
+  strong, b { color: var(--ink); font-weight: 600; }
+  code { font: 12.5px var(--mono); padding: 1px 5px; border: 1px solid var(--line); border-radius: 3px; color: var(--ink); background: rgba(255,255,255,.04); white-space: nowrap; }
+  pre { margin: 10px 0 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 4px; background: var(--raised); overflow-x: auto; max-width: 900px; }
+  pre code { border: 0; padding: 0; background: none; white-space: pre; font-size: 12.5px; line-height: 1.6; color: var(--dim); }
+  pre .c { color: var(--ghost); }
+  pre .k { color: var(--ink); }
+
+  /* -- status marks: shape and fill, never colour */
+  .st { display: inline-block; padding: 1px 9px; border-radius: 999px; font: 600 10.5px var(--mono); letter-spacing: .04em; white-space: nowrap; vertical-align: 1px; }
+  .st.built { background: var(--ink); color: #000; border: 1px solid var(--ink); }
+  .st.sim { border: 1px solid var(--ink); color: var(--ink); }
+  .st.untested { border: 1px solid var(--mid); color: var(--dim); }
+  .st.planned { border: 1px dashed var(--strong); color: var(--dim); }
+  .st.defined { border: 3px double var(--ink); color: var(--ink); padding: 0 8px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 12px 0 4px; font-size: 12.5px; color: var(--faint); }
+
+  table { width: 100%; max-width: 940px; border-collapse: collapse; margin: 10px 0 18px; font-size: 13.5px; }
+  th { text-align: left; padding: 8px 12px 8px 0; font: 700 10.5px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--faint); border-bottom: 1px solid var(--mid); }
+  td { padding: 9px 12px 9px 0; vertical-align: top; border-bottom: 1px solid var(--line); color: var(--dim); }
+  td:first-child { color: var(--ink); }
+  td.num { font-family: var(--mono); white-space: nowrap; }
+
+  .callout { max-width: 900px; margin: 14px 0 18px; padding: 13px 16px; border: 1px solid var(--mid); border-left: 3px solid var(--ink); border-radius: 4px; background: var(--raised); }
+  .callout p { margin: 0 0 6px; }
+  .callout p:last-child { margin: 0; }
+  .callout.plan { border-style: dashed; border-left-style: dashed; }
+  .callout .tag { font: 700 10.5px var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--faint); display: block; margin-bottom: 5px; }
+
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 940px; margin: 12px 0 18px; }
+  .card { padding: 14px 16px; border: 1px solid var(--line); border-radius: 4px; background: var(--raised); }
+  .card h3 { margin: 0 0 6px; font-size: 14.5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card p { margin: 0 0 8px; font-size: 13.5px; }
+  .card p:last-child { margin: 0; }
+  .flowrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 10px; font: 11.5px var(--mono); color: var(--faint); }
+  .flowrow i { font-style: normal; padding: 3px 8px; border: 1px solid var(--mid); border-radius: 3px; color: var(--ink); }
+  .flowrow i.d { border-style: dashed; color: var(--dim); }
+  .flowrow i.f { background: var(--ink); color: #000; border-color: var(--ink); }
+
+  figure { margin: 16px 0 22px; max-width: 940px; }
+  figure svg { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 4px; background: var(--raised); }
+  figcaption { margin-top: 8px; font-size: 12.5px; color: var(--faint); max-width: 860px; }
+  svg text { font-family: "Segoe UI", system-ui, sans-serif; fill: #fff; }
+  svg .t { font-size: 13px; font-weight: 600; }
+  svg .s { font-size: 11px; fill: rgba(255,255,255,.62); }
+  svg .m { font-size: 10.5px; fill: rgba(255,255,255,.5); font-family: Consolas, monospace; }
+  svg .lbl { font-size: 10px; letter-spacing: .16em; fill: rgba(255,255,255,.42); font-weight: 700; }
+  svg .b { fill: #000; stroke: rgba(255,255,255,.6); stroke-width: 1.2; }
+  svg .bs { fill: #fff; stroke: #fff; }
+  svg .bd { fill: #000; stroke: rgba(255,255,255,.5); stroke-width: 1.2; stroke-dasharray: 5 4; }
+  svg .ln { fill: none; stroke: rgba(255,255,255,.6); stroke-width: 1.3; }
+  svg .lnd { fill: none; stroke: rgba(255,255,255,.55); stroke-width: 1.3; stroke-dasharray: 5 4; }
+  svg .inv { fill: #000; }
+
+  .steps { counter-reset: s; list-style: none; padding: 0; max-width: 860px; }
+  .steps li { counter-increment: s; position: relative; padding: 0 0 12px 40px; margin: 0; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 25px; height: 25px; display: grid; place-items: center; border: 1px solid var(--mid); border-radius: 50%; font: 600 12px var(--mono); color: var(--ink); }
+
+  footer { margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--faint); }
+
+  @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 30px 22px 80px; } .grid { grid-template-columns: 1fr; } }
+  @media print {
+    :root { --bg: #fff; --raised: #fff; --ink: #000; --dim: #222; --faint: #555; --ghost: #777; --line: #ccc; --mid: #999; --strong: #666; }
+    nav { display: none; } .layout { display: block; } main { padding: 0; } section { break-inside: avoid-page; }
+    figure svg { filter: invert(1); } .st.built, .flowrow i.f { background: #000; color: #fff; }
+  }
+
+  /* inventory styles */
+  .mini { font-size: 12px; color: var(--faint); }
+  td.num { text-align: right; }
+  th.r { text-align: right; }
+  tr.sep td { padding-top: 22px; font: 700 10.5px var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--faint); border-bottom: 1px solid var(--mid); }
+  table.wide { max-width: none; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; max-width: 940px; margin: 14px 0 6px; }
+  .stat { padding: 12px 14px; border: 1px solid var(--line); border-radius: 4px; background: var(--raised); }
+  .stat b { display: block; font: 600 22px var(--mono); }
+  .stat span { font-size: 12px; color: var(--faint); }
+  @media (max-width: 980px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav>
+  <div class="brand">TENTACODE</div>
+  <div class="sub">Agent Orchestration Framework<br />Technical documentation · v0.6</div>
+
+  <h4>Overview</h4>
+  <a href="#why"><span>01</span>Why this exists</a>
+  <a href="#status"><span>02</span>What is built today</a>
+  <a href="#concepts"><span>03</span>Core concepts</a>
+  <a href="#architecture"><span>04</span>Architecture</a>
+
+  <h4>The work to be divided</h4>
+  <a href="#method"><span>05</span>What was analysed</a>
+  <a href="#apps"><span>06</span>Every app and line of work</a>
+  <a href="#activities"><span>07</span>Every kind of request</a>
+  <a href="#stack"><span>08</span>Languages and tools</a>
+  <a href="#workflows"><span>09</span>Recurring workflows</a>
+
+  <h4>Agentic engineering</h4>
+  <a href="#agent-anatomy"><span>10</span>Anatomy of an agent</a>
+  <a href="#agent-rules"><span>11</span>Design rules</a>
+  <a href="#agent-file"><span>12</span>The agent file</a>
+  <a href="#roles"><span>13</span>Built-in roles</a>
+  <a href="#roster"><span>14</span>The agents required</a>
+
+  <h4>Workflow engineering</h4>
+  <a href="#mission"><span>15</span>The mission loop</a>
+  <a href="#states"><span>16</span>States and protocols</a>
+  <a href="#patterns"><span>17</span>Workflow patterns</a>
+  <a href="#workflow-defs"><span>18</span>Workflow definitions</a>
+  <a href="#verification"><span>19</span>The verification ladder</a>
+  <a href="#crews"><span>20</span>Which agents work together</a>
+  <a href="#communication"><span>21</span>How agents communicate</a>
+  <a href="#research"><span>22</span>A crew for model research</a>
+  <a href="#social-ops"><span>23</span>A team for social and third-party operations</a>
+
+  <h4>Operating it</h4>
+  <a href="#permissions"><span>24</span>Permissions and safety</a>
+  <a href="#mcp"><span>25</span>MCP servers</a>
+  <a href="#cost"><span>26</span>Cost model</a>
+  <a href="#storage"><span>27</span>Storage</a>
+  <a href="#updates"><span>28</span>Updating without reinstalling</a>
+  <a href="#observe"><span>29</span>Watching the crew</a>
+  <a href="#howto"><span>30</span>Run your first mission</a>
+
+  <h4>Reference</h4>
+  <a href="#api"><span>31</span>API and files</a>
+  <a href="#limits"><span>32</span>Known limits</a>
+  <a href="#roadmap"><span>33</span>Roadmap</a>
+  <a href="#decisions"><span>34</span>Decisions for you</a>
+  <a href="#sources"><span>35</span>Sources</a>
+</nav>
+
+<main>
+
+<header class="top">
+  <div class="kicker">Technical documentation</div>
+  <h1>Agent Orchestration Framework</h1>
+  <p class="lead">How Tentacode puts several Claude Code agents on one goal: how a single agent is designed (agentic engineering), how agents are composed into a process that finishes work and checks it (workflow engineering), what already runs today, and what we build next. It also counts the work done so far across every project, and derives from it the agents to develop and the MCP servers each one gets.</p>
+  <div class="meta"><span>Version 0.6</span><span>3 December 2026</span><span>Project: Documents/WORKSPACE/Agent Workspace</span><span>Claude CLI 2.1.331</span></div>
+</header>
+
+<section id="why">
+  <h2><span class="n">01</span>Why this exists</h2>
+  <p class="intro">A conversation in the Live tab is one agent. However long it runs, the Map shows one lane, because there is one process doing one thing at a time. To see and use several agents at once, something has to decide what each one does, start them, and judge what comes back. That something is the orchestration framework.</p>
+  <p>It has two halves, and this document keeps them apart because they fail in different ways:</p>
+  <div class="grid">
+    <div class="card">
+      <h3>Agentic engineering</h3>
+      <p>Designing <b>one agent</b> so it can be trusted with one job: its instructions, the tools it has and does not have, its permissions, its model, and the exact form of its answer.</p>
+      <p>Failure looks like: an agent that guesses, wanders outside its task, or reports success it did not check.</p>
+    </div>
+    <div class="card">
+      <h3>Workflow engineering</h3>
+      <p>Designing <b>the process around the agents</b>: who works on what, in what order, what runs in parallel, who checks whom, when a person is asked, and when the work counts as done.</p>
+      <p>Failure looks like: agents overwriting each other, a wrong result nobody caught, or a loop that never ends.</p>
+    </div>
+  </div>
+  <div class="callout">
+    <span class="tag">Why the Map shows one agent</span>
+    <p>The Live tab and session replays are single conversations, so they draw one agent (plus any subagents it spawns itself). Several agents appear only when a <b>mission</b> is started from the <b>Crew</b> tab. One test mission has been run so far; its five agents were on the Map while it ran. See <a class="ref" href="#howto">section 30</a> to start one.</p>
+  </div>
+</section>
+
+<section id="status">
+  <h2><span class="n">02</span>What is built today</h2>
+  <p>Version 1 of the framework is in the codebase and has completed a real mission. Every claim in this document carries one of five marks:</p>
+  <div class="legend">
+    <span><span class="st built">BUILT</span> runs, and was verified with real agents</span>
+    <span><span class="st sim">SIMULATED</span> runs, verified with scripted agents only</span>
+    <span><span class="st defined">DEFINED</span> an agent that is written, with its limits verified by real runs; not yet used on real work</span>
+    <span><span class="st untested">UNTESTED</span> written, not yet exercised</span>
+    <span><span class="st planned">PLANNED</span> not written; a proposal</span>
+  </div>
+  <table>
+    <tr><th style="width:38%">Capability</th><th style="width:16%">Status</th><th>Evidence or note</th></tr>
+    <tr><td>Agent definitions as editable files, with a UI editor</td><td><span class="st built">BUILT</span></td><td>Planner, Builder, Verifier ship built in; the mission below ran from these files.</td></tr>
+    <tr><td>Planner turns a goal into tasks; nothing built before approval</td><td><span class="st built">BUILT</span></td><td>Produced a 2-task plan with a three-part check per task.</td></tr>
+    <tr><td>Builders working in parallel</td><td><span class="st built">BUILT</span></td><td>Two builders busy at the same time, measured.</td></tr>
+    <tr><td>Independent review of every finished task</td><td><span class="st built">BUILT</span></td><td>Each verifier ran the checks itself and returned a parsed verdict.</td></tr>
+    <tr><td>Failed review goes back to the builder; attempts; blocked dependants; retry; recovery after a restart</td><td><span class="st sim">SIMULATED</span></td><td><code>npm run verify:missions</code>. Both real tasks passed first time, so this has not run with real agents.</td></tr>
+    <tr><td>Tasks that share files wait for each other</td><td><span class="st sim">SIMULATED</span></td><td>Same script.</td></tr>
+    <tr><td>Crew on the Map, one lane per agent, live</td><td><span class="st built">BUILT</span></td><td>Screenshot-verified during the mission.</td></tr>
+    <tr><td>Permission requests reach the app</td><td><span class="st built">BUILT</span></td><td>Verified by a direct probe of the CLI.</td></tr>
+    <tr><td>Allow / Deny buttons on the mission board</td><td><span class="st untested">UNTESTED</span></td><td>No agent needed to ask during the test.</td></tr>
+    <tr><td>Starting a one-off conversation as a defined agent</td><td><span class="st built">BUILT</span></td><td>Started as the Planner; asked to create a file, it could not, and none was created.</td></tr>
+    <tr><td>Sending a plan back for changes</td><td><span class="st sim">SIMULATED</span></td><td>Same script; not yet done with a real planner.</td></tr>
+    <tr><td>One identity for the whole crew (the Persona)</td><td><span class="st built">BUILT</span></td><td>Its text is placed in front of every agent’s instructions. Asked for the name of its crew, an ordinary Builder answered “OctoCode”.</td></tr>
+    <tr><td>In My Own Words: the goal is said back and confirmed before anything is planned</td><td><span class="st built">BUILT</span></td><td>Two real runs. Given “can u make the slug thing also remove teh accents…”, it restated the goal, took a correction, and pointed out that the correction contradicted the original example. <a class="ref" href="#mission">Section 15</a>.</td></tr>
+    <tr><td>Updating the installed app without reinstalling it</td><td><span class="st built">BUILT</span></td><td>Tested in a separate copy of the app: a 2.3 MB update was applied at start and from inside the running app, and a deliberately broken update was rolled back. Needs one last install of the new program. <a class="ref" href="#updates">Section 28</a>.</td></tr>
+    <tr><td>Teams: agents grouped with one shared memory, generated from a manifest</td><td><span class="st built">BUILT</span></td><td>The Tentacit social-operations team: 13 agents and its memory. <a class="ref" href="#social-ops">Section 23</a>.</td></tr>
+    <tr><td>Starting a conversation in any folder</td><td><span class="st built">BUILT</span></td><td>Type any path, or press + on a folder in the sidebar. The folder suggestions need the engine restarted once.</td></tr>
+    <tr><td>This documentation served by the app itself</td><td><span class="st built">BUILT</span></td><td>At <code>/docs</code> on the app’s address, and in a Docs tab.</td></tr>
+    <tr><td>The seven Tier 1 agents for client delivery</td><td><span class="st defined">DEFINED</span></td><td>Written and shipped with the app. Each was started for real and its limits checked: <code>npm run verify:agents</code>, 10 of 10. None has done client work yet. <a class="ref" href="#roster">Section 14</a>.</td></tr>
+    <tr><td>The other 13 agents of the roster</td><td><span class="st planned">PLANNED</span></td><td>Tiers 2 and 3. <a class="ref" href="#roster">Section 14</a>.</td></tr>
+    <tr><td>The planner gives each task to the builder that fits it</td><td><span class="st built">BUILT</span></td><td>A real planner gave a code task to the Builder and a page to the Interface Builder. Starting the named builder is covered by the simulation.</td></tr>
+    <tr><td>Giving an MCP server to one agent and not to the others</td><td><span class="st built">BUILT</span></td><td>The Planner started with only its one server and used it; the builders started with none. <a class="ref" href="#mcp">Section 25</a>.</td></tr>
+    <tr><td>Making an agent ask before a command, even one your settings always allow</td><td><span class="st built">BUILT</span></td><td>The Release Operator stopped to ask before <code>git push</code>. <a class="ref" href="#permissions">Section 24</a>.</td></tr>
+    <tr><td>Replaying a finished mission on the Map</td><td><span class="st planned">PLANNED</span></td><td>Today a past mission shows its lanes with no cards.</td></tr>
+    <tr><td>Workflows other than Plan → Build → Verify</td><td><span class="st planned">PLANNED</span></td><td>The one workflow is written into the engine. <a class="ref" href="#workflow-defs">Section 18</a>.</td></tr>
+    <tr><td>Deterministic checks run by the engine; isolation between builders; budgets</td><td><span class="st planned">PLANNED</span></td><td><a class="ref" href="#roadmap">Section 33</a>.</td></tr>
+  </table>
+  <p>The real mission: “create two small Node modules, each with a test file”. Result: 5 agents, both tasks passed review, about 2½ minutes, <b>$1.72</b>.</p>
+</section>
+
+<section id="concepts">
+  <h2><span class="n">03</span>Core concepts</h2>
+  <table>
+    <tr><th style="width:17%">Term</th><th>Meaning here</th><th style="width:24%">Where it lives</th></tr>
+    <tr><td>Agent</td><td>A <b>definition</b>, not a process: instructions plus limits (model, permission mode, tools). One definition can be behind several processes at once.</td><td><code>~/.tentacode/agents/*.md</code></td></tr>
+    <tr><td>Run</td><td>One live <code>claude</code> process holding one conversation. Every agent at work is a run, so the Live tab can open it and the Map can draw it.</td><td><code>server/src/runs.js</code></td></tr>
+    <tr><td>Mission</td><td>One goal worked by a crew: a plan, its tasks, the runs used, the cost, a log.</td><td><code>~/.tentacode/missions/*.json</code></td></tr>
+    <tr><td>Task</td><td>A unit one agent can finish in one sitting: a specification, the files it owns, the tasks it depends on, and its check.</td><td>inside the mission</td></tr>
+    <tr><td>Check</td><td>An observable pass/fail test that tells a correct result from a plausible wrong one. “It works” is not a check.</td><td><code>task.verify</code></td></tr>
+    <tr><td>Verdict</td><td>A reviewer’s answer: pass or fail, a summary, and concrete issues.</td><td><code>task.verdicts[]</code></td></tr>
+    <tr><td>Orchestrator</td><td>What decides who does what next. Here it is <b>code</b> (the mission engine), not an agent. See <a class="ref" href="#architecture">section 4</a>.</td><td><code>server/src/missions.js</code></td></tr>
+    <tr><td>Workflow</td><td>The shape of the process: the stages, their order, the loops and gates. Today there is one. <span class="st planned">PLANNED</span> as data.</td><td><a class="ref" href="#workflow-defs">section 18</a></td></tr>
+    <tr><td>Gate</td><td>A point where the process stops for a person: approving the plan, answering a permission request.</td><td>—</td></tr>
+  </table>
+</section>
+
+<section id="architecture">
+  <h2><span class="n">04</span>Architecture</h2>
+  <p>Three server modules sit between the interface and the <code>claude</code> processes. Each has one job and knows nothing about the others’ internals.</p>
+  <figure>
+    <svg viewBox="0 0 940 520" role="img" aria-label="Architecture: interface, API, three server modules, agent processes, project folder">
+      <defs>
+        <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="rgba(255,255,255,.75)" /></marker>
+      </defs>
+      <text class="lbl" x="24" y="30">INTERFACE</text>
+      <rect class="b" x="24" y="42" width="280" height="62" rx="4" /><text class="t" x="40" y="68">Crew tab</text><text class="s" x="40" y="88">agent editor · mission launcher · board</text>
+      <rect class="b" x="330" y="42" width="280" height="62" rx="4" /><text class="t" x="346" y="68">Map</text><text class="s" x="346" y="88">one lane per agent, live</text>
+      <rect class="b" x="636" y="42" width="280" height="62" rx="4" /><text class="t" x="652" y="68">Live tab</text><text class="s" x="652" y="88">open any one agent’s conversation</text>
+
+      <path class="ln" d="M164 104 V138" marker-end="url(#a1)" /><path class="ln" d="M470 138 V104" marker-end="url(#a1)" /><path class="ln" d="M776 104 V138" marker-end="url(#a1)" />
+      <rect class="b" x="24" y="140" width="892" height="40" rx="4" /><text class="t" x="40" y="165">Server</text><text class="m" x="110" y="165">REST  /api/agents · /api/missions · /api/runs</text><text class="m" x="560" y="165">socket  mission:update · run:*</text>
+
+      <text class="lbl" x="24" y="212">ENGINE</text>
+      <rect class="b" x="24" y="224" width="250" height="96" rx="4" /><text class="t" x="40" y="250">AgentStore</text><text class="m" x="40" y="268">agents.js</text><text class="s" x="40" y="290">Reads and writes the agent</text><text class="s" x="40" y="306">definitions. Knows no processes.</text>
+      <rect class="bs" x="330" y="224" width="280" height="96" rx="4" /><text class="t" x="346" y="250" style="fill:#000">MissionManager — the orchestrator</text><text class="m" x="346" y="268" style="fill:rgba(0,0,0,.6)">missions.js</text><text class="s" x="346" y="290" style="fill:rgba(0,0,0,.75)">A state machine. Decides what starts</text><text class="s" x="346" y="306" style="fill:rgba(0,0,0,.75)">next, parses plans and verdicts.</text>
+      <rect class="b" x="666" y="224" width="250" height="96" rx="4" /><text class="t" x="682" y="250">RunManager</text><text class="m" x="682" y="268">runs.js</text><text class="s" x="682" y="290">Starts, feeds and stops processes.</text><text class="s" x="682" y="306">Emits every event they produce.</text>
+      <path class="ln" d="M330 272 H277" marker-end="url(#a1)" /><text class="m" x="303" y="262" text-anchor="middle">reads</text>
+      <path class="ln" d="M610 256 H663" marker-end="url(#a1)" /><text class="m" x="637" y="246" text-anchor="middle">start</text>
+      <path class="lnd" d="M666 292 H613" marker-end="url(#a1)" /><text class="m" x="639" y="310" text-anchor="middle">events</text>
+
+      <text class="lbl" x="24" y="352">AGENTS AT WORK — ONE PROCESS EACH</text>
+      <path class="ln" d="M791 320 V362" marker-end="url(#a1)" />
+      <rect class="bd" x="24" y="364" width="205" height="56" rx="4" /><text class="t" x="40" y="388">claude · Planner</text><text class="s" x="40" y="406">reads, writes the plan</text>
+      <rect class="bd" x="253" y="364" width="205" height="56" rx="4" /><text class="t" x="269" y="388">claude · Builder</text><text class="s" x="269" y="406">task t1</text>
+      <rect class="bd" x="482" y="364" width="205" height="56" rx="4" /><text class="t" x="498" y="388">claude · Builder</text><text class="s" x="498" y="406">task t2, at the same time</text>
+      <rect class="bd" x="711" y="364" width="205" height="56" rx="4" /><text class="t" x="727" y="388">claude · Verifier</text><text class="s" x="727" y="406">a new one per review</text>
+
+      <path class="ln" d="M126 420 V456" marker-end="url(#a1)" /><path class="ln" d="M355 420 V456" marker-end="url(#a1)" /><path class="ln" d="M584 420 V456" marker-end="url(#a1)" /><path class="ln" d="M813 420 V456" marker-end="url(#a1)" />
+      <rect class="b" x="24" y="458" width="892" height="40" rx="4" /><text class="t" x="40" y="483">Project folder</text><text class="s" x="150" y="483">one shared working tree — every agent reads and writes the same files</text>
+    </svg>
+    <figcaption>Solid boxes are always present. Dashed boxes are processes the engine starts when needed and stops when their job is done. The dashed arrow is the event stream the engine reacts to.</figcaption>
+  </figure>
+
+  <h3>The orchestrator is code, not an agent</h3>
+  <p>This is the central design decision. An agent (the Planner) decides <b>what</b> the work is. Code decides <b>what happens next</b>: which task starts, when a review is due, when to loop, when to stop.</p>
+  <table>
+    <tr><th style="width:26%"></th><th>Engine as orchestrator (chosen)</th><th>An agent as orchestrator</th></tr>
+    <tr><td>Next step</td><td>Deterministic; the same events always lead to the same step</td><td>Decided by a model each time; can drift or forget</td></tr>
+    <tr><td>Cost of coordinating</td><td>None</td><td>A long-running session that pays for every status check</td></tr>
+    <tr><td>Rules such as “the builder never reviews itself”</td><td>Cannot be broken; there is no code path for it</td><td>Held only by instructions</td></tr>
+    <tr><td>Testable without agents</td><td>Yes, with scripted agents</td><td>No</td></tr>
+    <tr><td>Flexibility</td><td>Limited to the workflows that exist</td><td>Can improvise a process</td></tr>
+  </table>
+  <p>The engine holds no timers and does nothing between events. It reacts to three things from a run: a finished turn, a stop, and a failure.</p>
+</section>
+
+<!-- merged:start method -->
+<section id="method">
+  <h2><span class="n">05</span>What was analysed</h2>
+  <p class="intro">Which agents to build should follow from the work that actually gets done, not from a guess at what would be useful. This part counts that work from every Claude Code conversation log on this computer; the roster in <a class="ref" href="#roster">section 14</a> is derived from it.</p>
+  <div class="stats">
+    <div class="stat"><b>89</b><span>real conversations (17 test runs left out)</span></div>
+    <div class="stat"><b>7,694</b><span>requests you typed</span></div>
+    <div class="stat"><b>79,133</b><span>tool calls by Claude, 5,393 of them by subagents</span></div>
+    <div class="stat"><b>17,834</b><span>file changes</span></div>
+    <div class="stat"><b>157</b><span>days with file changes</span></div>
+    <div class="stat"><b>91</b><span>of those days touched 3 or more different apps</span></div>
+    <div class="stat"><b>20</b><span>servers reached over SSH</span></div>
+    <div class="stat"><b>313</b><span>subagent transcripts</span></div>
+  </div>
+  <h3>How the counting works, and how far to trust it</h3>
+  <ul>
+    <li><b>Apps (<a class="ref" href="#apps">section 6</a>) are counted from file paths</b> in Claude’s tool calls: every edit, write and read names the file it touched, so each change is assigned to the app that file belongs to. This is reliable. It does not depend on which folder a conversation was started in, which matters: the HOA folder holds 37 conversation logs, but only 16 conversations changed HOA files.</li>
+    <li><b>Kinds of request (<a class="ref" href="#activities">section 7</a>) are counted by keywords</b> in what you typed. This is approximate. One request can count under several kinds, and typing mistakes hide some. Read the figures as proportions, not exact totals.</li>
+    <li><b>Duplicates are removed.</b> A conversation that was forked or continued copies its history; each request and each tool call is counted once.</li>
+    <li><b>What is missing:</b> anything done in claude.ai in the browser or on another computer, and Claude Code logs from before May 2026. Work done through a script (a patch script that edits a file) is counted as a script change, not as a change to the app it patched, so the app figures are a floor.</li>
+  </ul>
+</section>
+<!-- merged:end -->
+
+<!-- merged:start apps -->
+<section id="apps">
+  <h2><span class="n">06</span>Every app and line of work</h2>
+  <p class="intro">22 lines of work, ordered by how many file changes Claude made in them. “Conversations” is how many separate conversations changed that app’s files.</p>
+  <table class="wide">
+    <tr><th style="width:3%"></th><th style="width:25%">Line of work</th><th>What was done</th><th class="r" style="width:8%">File changes</th><th class="r" style="width:8%">Conver&shy;sations</th><th class="r" style="width:9%">First · last</th></tr>
+<tr><td class="num">1</td><td><b>Throwaway scripts (patching, probing, testing)</b><br /><span class="mini">Housekeeping · Python, shell</span></td><td>One-off scripts written to patch files, probe servers, check data and take screenshots. They serve whichever app was being worked on.<br /><span class="mini">Most asked: build a feature, deploy, relay a client or admin request</span></td><td class="num">3,135</td><td class="num">83</td><td class="num">Jul 2026<br />Dec 2026</td></tr>
+<tr><td class="num">2</td><td><b>RJ Tech inventory system</b><br /><span class="mini">Client system · Laravel</span></td><td>Job orders, FTTH and NAP records, technicians’ field work, pull-out lists, payroll, attendance and loans, billing, digital forms and service reports. Admin requests arrive as chat messages and are answered with “RJ Tech Update … SEND” packages. Deployed to its own server.<br /><span class="mini">Most asked: build a feature, ui, data check</span></td><td class="num">2,746</td><td class="num">15</td><td class="num">Jul 2026<br />Dec 2026</td></tr>
+<tr><td class="num">3</td><td><b>Family Tree web app (+ Android)</b><br /><span class="mini">Client system · Laravel, Android</span></td><td>Family tree the admin builds branch by branch, with search, an exhibit page and registration, plus an Android app. Deployed to a server.<br /><span class="mini">Most asked: build a feature, ui, deploy</span></td><td class="num">1,827</td><td class="num">7</td><td class="num">Jul 2026<br />Oct 2026</td></tr>
+<tr><td class="num">4</td><td><b>JMJR FiberNet client portal</b><br /><span class="mini">Client system · Laravel</span></td><td>Client portal with PPPoE and Wi-Fi portal pages, admin expense reports and partner portal, a billing sandbox, production hotfix syncs and deployments.<br /><span class="mini">Most asked: build a feature, deploy, ui</span></td><td class="num">1,579</td><td class="num">12</td><td class="num">Jul 2026<br />Dec 2026</td></tr>
+<tr><td class="num">5</td><td><b>Jera Sports (job orders, NAS, sublimation/upscaling)</b><br /><span class="mini">Client system · Laravel, React, Python</span></td><td>Job orders whose images live on a NAS drive, image troubleshooting, a GPU upscaling proposal and the sublimation-studio app (Docker with GPU).<br /><span class="mini">Most asked: deploy, fix a bug, data check</span></td><td class="num">1,108</td><td class="num">5</td><td class="num">May 2026<br />Dec 2026</td></tr>
+<tr><td class="num">6</td><td><b>ITAP registration form (+ Android)</b><br /><span class="mini">Client system · Laravel, Kotlin</span></td><td>Registration form on Laravel 12, an Android app for it, deployment to a public domain, and backups.<br /><span class="mini">Most asked: deploy, build a feature, ui</span></td><td class="num">919</td><td class="num">5</td><td class="num">Jul 2026<br />Oct 2026</td></tr>
+<tr><td class="num">7</td><td><b>AI / ML research (AttentionStream, CacheWeaver, papers)</b><br /><span class="mini">Research · Python, LaTeX</span></td><td>The AttentionStream model and its MCP server, CacheWeaver, Context-Engine and context-vault, a local roleplay LLM stack, architecture studies of other products, and papers in LaTeX.<br /><span class="mini">Most asked: build a feature, research, ml experiment</span></td><td class="num">851</td><td class="num">25</td><td class="num">Jul 2026<br />Dec 2026</td></tr>
+<tr><td class="num">8</td><td><b>Trust app (admin, backend, mobile)</b><br /><span class="mini">Own product · TypeScript, Python, HTML</span></td><td>Admin, backend and mobile (Android, iOS, web view) apps, flowcharts and solution documents, end-to-end tests and a developer-review prototype. The heaviest user of subagents.<br /><span class="mini">Most asked: build a feature, document, deploy</span></td><td class="num">776</td><td class="num">15</td><td class="num">Jul 2026<br />Dec 2026</td></tr>
+<tr><td class="num">9</td><td><b>Gold trading system (charting app, MQL5 Expert Advisor)</b><br /><span class="mini">Trading · MQL5, Python, JS</span></td><td>A charting and signal web app, an MQL5 Expert Advisor with backtests, a study of another EA’s drawdown, a decision model, and live trade assistance.<br /><span class="mini">Most asked: trading decision, build a feature, test</span></td><td class="num">726</td><td class="num">4</td><td class="num">Aug 2026<br />Dec 2026</td></tr>
+<tr><td class="num">10</td><td><b>Memory and configuration upkeep</b><br /><span class="mini">Housekeeping · Markdown</span></td><td>Notes Claude keeps between conversations: project facts, decisions and lessons.<br /><span class="mini">Most asked: build a feature, trading decision, research</span></td><td class="num">647</td><td class="num">66</td><td class="num">May 2026<br />Dec 2026</td></tr>
+<tr><td class="num">11</td><td><b>Kabalikat organization app (+ Android)</b><br /><span class="mini">Client system · Laravel, Android</span></td><td>Member monitoring and encoding for an organization’s admin, with an Android app.<br /><span class="mini">Most asked: build a feature, ui, deploy</span></td><td class="num">485</td><td class="num">2</td><td class="num">Jul 2026<br />Oct 2026</td></tr>
+<tr><td class="num">12</td><td><b>Portfolio and web pages (portfolio-blog, Jasmine, pgh-laboratory)</b><br /><span class="mini">Own product · HTML, CSS, React</span></td><td>Your portfolio site, a digital artist’s portfolio, a skills portal and a maths and physics lab app.<br /><span class="mini">Most asked: build a feature, ui, fix a bug</span></td><td class="num">431</td><td class="num">13</td><td class="num">Jul 2026<br />Dec 2026</td></tr>
+<tr><td class="num">13</td><td><b>Tentacit (label site, rhythm game)</b><br /><span class="mini">Own product · TypeScript</span></td><td>A rhythm game prototype for the label, market research for it, and song uploads to the site.<br /><span class="mini">Most asked: ui, build a feature, research</span></td><td class="num">406</td><td class="num">2</td><td class="num">Nov 2026<br />Nov 2026</td></tr>
+<tr><td class="num">14</td><td><b>Agent products (ZeroTouch/WorkM8, Tentacode, agent-panel)</b><br /><span class="mini">Own product · Python, React, Node</span></td><td>ZeroTouch and the WorkM8 platform, this app (Tentacode), agent-panel, a Claude toolkit and a trial of open-computer-use.<br /><span class="mini">Most asked: build a feature, research, test</span></td><td class="num">387</td><td class="num">9</td><td class="num">Sep 2026<br />Dec 2026</td></tr>
+<tr><td class="num">15</td><td><b>Game modding (MHFU, MH Rise, Ace Combat, Diablo)</b><br /><span class="mini">Hobby · Python, Lua</span></td><td>Model extraction, sound and model mods, REFramework scripts, texture packs and helper scripts.<br /><span class="mini">Most asked: build a feature, research, fix a bug</span></td><td class="num">336</td><td class="num">9</td><td class="num">Oct 2026<br />Dec 2026</td></tr>
+<tr><td class="num">16</td><td><b>Career and personal documents</b><br /><span class="mini">Personal · Markdown, HTML</span></td><td>Résumés, cover letters, an applications tracker, a signed registration form, replies to recruiters and product-idea notes. Also counts loose files saved to Downloads and the Desktop for any project, such as one-off HTML reports.<br /><span class="mini">Most asked: trading decision, build a feature, document</span></td><td class="num">308</td><td class="num">47</td><td class="num">Jul 2026<br />Dec 2026</td></tr>
+<tr><td class="num">17</td><td><b>AI media generation (Ad Studio, anime pipeline)</b><br /><span class="mini">Own product · Laravel, Python</span></td><td>The Ad Studio generator and a ComfyUI anime render pipeline.<br /><span class="mini">Most asked: build a feature, research, deploy</span></td><td class="num">266</td><td class="num">8</td><td class="num">Sep 2026<br />Nov 2026</td></tr>
+<tr><td class="num">18</td><td><b>HRIS family (NW HRIS, DenLa biometric, 4C-JOMAS)</b><br /><span class="mini">Client system · PHP, Laravel</span></td><td>Biometric device integration and attendance sync, checking live Apache sites on a server, a security (CVE) check, and the JOMAS migration and deployment bundles.<br /><span class="mini">Most asked: deploy, fix a bug, data check</span></td><td class="num">224</td><td class="num">11</td><td class="num">Jul 2026<br />Nov 2026</td></tr>
+<tr><td class="num">19</td><td><b>Personal finance tools (budget, portfolio simulators)</b><br /><span class="mini">Trading · React</span></td><td>A budget planner, a dividend portfolio simulator and a finance-analyst simulation.<br /><span class="mini">Most asked: build a feature, test, ui</span></td><td class="num">220</td><td class="num">4</td><td class="num">Aug 2026<br />Nov 2026</td></tr>
+<tr><td class="num">20</td><td><b>HOA system</b><br /><span class="mini">Client system · Laravel</span></td><td>Billing and fee fixes and inventory management. Its folder was also used to start many unrelated conversations.<br /><span class="mini">Most asked: fix a bug, draft a message or letter, build a feature</span></td><td class="num">182</td><td class="num">16</td><td class="num">Jul 2026<br />Nov 2026</td></tr>
+<tr><td class="num">21</td><td><b>Small client tools (quote generators, NAJF, homework-drop, Gigxee)</b><br /><span class="mini">Client system · PHP, HTML</span></td><td>Quotation generators, a brand-audit site, a homework drop page and the Gigxee marketplace review.<br /><span class="mini">Most asked: build a feature, document, review</span></td><td class="num">166</td><td class="num">10</td><td class="num">Jul 2026<br />Nov 2026</td></tr>
+<tr><td class="num">22</td><td><b>GuideGrade (Flutter OMR grading)</b><br /><span class="mini">Own product · Flutter (Dart)</span></td><td>The answer-sheet grading app, vision-model scan experiments and an accuracy bench.<br /><span class="mini">Most asked: build a feature, test, research</span></td><td class="num">94</td><td class="num">4</td><td class="num">Sep 2026<br />Nov 2026</td></tr>
+  </table>
+  <p>Nine of these are client systems, all in PHP and most on Laravel. Together the client systems account for 9,236 of 17,834 file changes.</p>
+  <p class="mini">Deployed app folders seen on servers: Jera-Sports, App, Inventory-Warehousing, ITAP-FORM, family-tree, Kabalikat-App, wifi-portal, HOA-UAT, HRIS, trust-demo.</p>
+</section>
+<!-- merged:end -->
+
+<!-- merged:start activities -->
+<section id="activities">
+  <h2><span class="n">07</span>Every kind of request</h2>
+  <p class="intro">What you asked for, across all 7,694 requests. Approximate, and a request can appear in more than one row.</p>
+  <table>
+    <tr><th style="width:4%"></th><th style="width:26%">Kind of request</th><th>What it looks like in your history</th><th class="r" style="width:9%">Requests</th><th class="r" style="width:8%">Share</th></tr>
+<tr><td class="num">1</td><td>Build a feature</td><td>Add a module, page, field or integration to an app that exists.</td><td class="num">1,583</td><td class="num">21%</td></tr>
+<tr><td class="num">2</td><td>Deploy / server / git</td><td>Commit, push, sync production with local, run on a server over SSH, hosting questions.</td><td class="num">1,011</td><td class="num">13%</td></tr>
+<tr><td class="num">3</td><td>UI / visual design</td><td>Make a screen clearer or better looking, usually with a screenshot attached.</td><td class="num">819</td><td class="num">11%</td></tr>
+<tr><td class="num">4</td><td>Fix a bug / troubleshoot</td><td>Something is wrong or missing; find why and repair it.</td><td class="num">795</td><td class="num">10%</td></tr>
+<tr><td class="num">5</td><td>Data check / database</td><td>Check payroll, attendance, billing or records against what the admin reports, often “just check, change nothing”.</td><td class="num">639</td><td class="num">8%</td></tr>
+<tr><td class="num">6</td><td>Document / report / HTML</td><td>Produce an HTML or Markdown document, a description, a proposal, a flowchart.</td><td class="num">523</td><td class="num">7%</td></tr>
+<tr><td class="num">7</td><td>Test / run / verify in the app</td><td>Launch it, try it, simulate, take a screenshot as proof.</td><td class="num">516</td><td class="num">7%</td></tr>
+<tr><td class="num">8</td><td>Research / feasibility</td><td>Find out whether something is possible, compare options, study a product or paper.</td><td class="num">516</td><td class="num">7%</td></tr>
+<tr><td class="num">9</td><td>Review / audit / inspect</td><td>Explore or audit existing code, a module, a git history or a setup.</td><td class="num">422</td><td class="num">5%</td></tr>
+<tr><td class="num">10</td><td>Relay a client or admin request</td><td>A message from an admin or client pasted in, often in Hiligaynon or Tagalog, to be turned into work.</td><td class="num">417</td><td class="num">5%</td></tr>
+<tr><td class="num">11</td><td>Trading decision / market read</td><td>Read the market, plan an entry, size a position, manage an open trade.</td><td class="num">257</td><td class="num">3%</td></tr>
+<tr><td class="num">12</td><td>Plan / design a system</td><td>Plan before coding: architecture, approach, organising what must be done.</td><td class="num">231</td><td class="num">3%</td></tr>
+<tr><td class="num">13</td><td>Draft a message or letter</td><td>A reply, an email, a résumé or cover letter.</td><td class="num">188</td><td class="num">2%</td></tr>
+<tr><td class="num">14</td><td>ML experiment / model work</td><td>Train or evaluate a model, measure, record findings.</td><td class="num">176</td><td class="num">2%</td></tr>
+<tr><td class="num">15</td><td>Mobile (Android / Flutter)</td><td>Build or fix the Android or Flutter side, produce an APK.</td><td class="num">89</td><td class="num">1%</td></tr>
+  </table>
+</section>
+<!-- merged:end -->
+
+<!-- merged:start stack -->
+<section id="stack">
+  <h2><span class="n">08</span>Languages and tools</h2>
+  <h3>What Claude changed, by file type</h3>
+  <table>
+    <tr><th>Language or format</th><th style="width:14%">Files</th><th class="r" style="width:12%">Changes</th><th class="r" style="width:10%">Share</th></tr>
+<tr><td>Laravel Blade views</td><td><code>.blade.php</code></td><td class="num">4,814</td><td class="num">27.0%</td></tr>
+<tr><td>PHP</td><td><code>.php</code></td><td class="num">3,866</td><td class="num">21.7%</td></tr>
+<tr><td>Python</td><td><code>.py</code></td><td class="num">3,719</td><td class="num">20.9%</td></tr>
+<tr><td>Markdown notes and docs</td><td><code>.md</code></td><td class="num">1,272</td><td class="num">7.1%</td></tr>
+<tr><td>HTML pages and reports</td><td><code>.html</code></td><td class="num">895</td><td class="num">5.0%</td></tr>
+<tr><td>JavaScript</td><td><code>.js</code></td><td class="num">496</td><td class="num">2.8%</td></tr>
+<tr><td>TypeScript</td><td><code>.ts</code></td><td class="num">367</td><td class="num">2.1%</td></tr>
+<tr><td>MQL5 (Expert Advisor)</td><td><code>.mq5</code></td><td class="num">357</td><td class="num">2.0%</td></tr>
+<tr><td>Text</td><td><code>.txt</code></td><td class="num">305</td><td class="num">1.7%</td></tr>
+<tr><td>CSS</td><td><code>.css</code></td><td class="num">225</td><td class="num">1.3%</td></tr>
+<tr><td>React (JSX)</td><td><code>.jsx</code></td><td class="num">217</td><td class="num">1.2%</td></tr>
+<tr><td>Shell scripts</td><td><code>.sh</code></td><td class="num">166</td><td class="num">0.9%</td></tr>
+<tr><td>Android XML</td><td><code>.xml</code></td><td class="num">137</td><td class="num">0.8%</td></tr>
+<tr><td>React (TSX)</td><td><code>.tsx</code></td><td class="num">136</td><td class="num">0.8%</td></tr>
+<tr><td>JSON</td><td><code>.json</code></td><td class="num">107</td><td class="num">0.6%</td></tr>
+<tr><td>Flutter (Dart)</td><td><code>.dart</code></td><td class="num">90</td><td class="num">0.5%</td></tr>
+<tr><td>Mermaid flowcharts</td><td><code>.mmd</code></td><td class="num">84</td><td class="num">0.5%</td></tr>
+<tr><td>LaTeX</td><td><code>.tex</code></td><td class="num">61</td><td class="num">0.3%</td></tr>
+<tr><td>Lua (game scripts)</td><td><code>.lua</code></td><td class="num">49</td><td class="num">0.3%</td></tr>
+<tr><td>Kotlin</td><td><code>.kt</code></td><td class="num">40</td><td class="num">0.2%</td></tr>
+<tr><td>Gradle</td><td><code>.gradle</code></td><td class="num">38</td><td class="num">0.2%</td></tr>
+<tr><td>SQL</td><td><code>.sql</code></td><td class="num">20</td><td class="num">0.1%</td></tr>
+  </table>
+  <h3>What Claude ran</h3>
+  <table>
+    <tr><th style="width:30%">Tool</th><th>Used for</th><th class="r" style="width:12%">Calls</th></tr>
+    <tr><td>Shell (Bash and PowerShell)</td><td>Everything below, plus searching and reading files</td><td class="num">37,663</td></tr>
+    <tr><td>&nbsp;&nbsp;Python scripts</td><td>Patching files, checking data, probing servers</td><td class="num">10,756</td></tr>
+    <tr><td>&nbsp;&nbsp;Git</td><td>683 add, 82 commit, 222 push, 107 fetch</td><td class="num">1,959</td></tr>
+    <tr><td>&nbsp;&nbsp;PHP and Artisan</td><td>Syntax checks (183), local server (152), tinker (105), tests (85)</td><td class="num">1,176</td></tr>
+    <tr><td>&nbsp;&nbsp;SSH</td><td>Commands run on 20 servers</td><td class="num">594</td></tr>
+    <tr><td>Read · Edit · Write</td><td>Direct file work</td><td class="num">13,134 · 11,443 · 6,391</td></tr>
+    <tr><td>Web search · page read</td><td>Research</td><td class="num">421 · 330</td></tr>
+    <tr><td>Subagents</td><td>91 code searches, 59 general tasks, 11 page reads</td><td class="num">164</td></tr>
+    <tr><td>Questions back to you</td><td>Claude stopping to ask</td><td class="num">259</td></tr>
+  </table>
+  <p>Subagents were mostly a search helper: 102 of 164 uses were code searches or page reads. A builder checked by a separate reviewer is what the Crew adds.</p>
+</section>
+<!-- merged:end -->
+
+<!-- merged:start workflows -->
+<section id="workflows">
+  <h2><span class="n">09</span>Recurring workflows</h2>
+  <p class="intro">The same sequences keep appearing. Each one is a candidate workflow for the framework, and each names the agents it would need (<a class="ref" href="#crews">section 20</a>).</p>
+  <table class="wide">
+    <tr><th style="width:3%"></th><th style="width:22%">Workflow</th><th>The sequence, as it happens today in one long conversation</th><th style="width:26%">Evidence</th></tr>
+    <tr><td class="num">A</td><td><b>Client request to delivered update</b></td><td>An admin’s message is pasted in → understand it → check the data → change the app → test → deploy → write the update for the client.</td><td>417 relayed requests, 1,011 deploy requests, the “Update … SEND” packages</td></tr>
+    <tr><td class="num">B</td><td><b>Check only, change nothing</b></td><td>A reported discrepancy in payroll, attendance or billing → query the records → explain what is true, with evidence.</td><td>639 data requests</td></tr>
+    <tr><td class="num">C</td><td><b>Screen polish loop</b></td><td>Screenshot of a screen → adjust → screenshot again → repeat until it looks right.</td><td>819 design requests</td></tr>
+    <tr><td class="num">D</td><td><b>Bug report to fix</b></td><td>Symptom → reproduce → find the cause → fix → confirm.</td><td>795 bug requests</td></tr>
+    <tr><td class="num">E</td><td><b>Production sync and hotfix</b></td><td>Compare local with the server → pull the admin’s hotfixes → reconcile → redeploy.</td><td>20 servers, 594 SSH commands</td></tr>
+    <tr><td class="num">F</td><td><b>Android app for a web app</b></td><td>Wrap the Laravel app → configure → build the APK → put the download link in the app.</td><td>3 apps with an Android side</td></tr>
+    <tr><td class="num">G</td><td><b>Research to written report</b></td><td>Question → search and read → compare → an HTML or Markdown report.</td><td>516 research and 523 document requests</td></tr>
+    <tr><td class="num">H</td><td><b>Model experiment</b></td><td>Hypothesis → code → train or run → measure → record the finding.</td><td>176 model requests</td></tr>
+    <tr><td class="num">I</td><td><b>Trading session</b></td><td>Read the market → mark levels → size the trade → manage it → journal.</td><td>257 trading requests, 300 MT5 calls</td></tr>
+    <tr><td class="num">J</td><td><b>Audit</b></td><td>Explore a codebase, module or git range → report what is there and what is wrong.</td><td>422 review requests</td></tr>
+    <tr><td class="num">K</td><td><b>Personal document</b></td><td>Posting or form → tailored résumé, letter or reply.</td><td>at least 6 conversations</td></tr>
+    <tr><td class="num">L</td><td><b>Remember</b></td><td>At the end of work, write down what was decided and learned.</td><td>647 memory updates in 66 conversations</td></tr>
+  </table>
+  <div class="callout">
+    <span class="tag">The pattern behind all of them</span>
+    <p>On 91 of 157 working days you moved between three or more apps, inside conversations that ran for weeks. One agent carried every role at once: analyst, builder, tester, deployer and writer. That is the division of labour the roster below splits up.</p>
+  </div>
+</section>
+<!-- merged:end -->
+
+<section id="agent-anatomy">
+  <h2><span class="n">10</span>Anatomy of an agent</h2>
+  <p class="intro">An agent is nine decisions. Seven are yours to make in the agent file; two belong to the engine so that editing an agent can never break the process around it.</p>
+  <table>
+    <tr><th style="width:20%">Part</th><th>What it decides</th><th style="width:16%">Set in</th><th style="width:27%">Becomes</th></tr>
+    <tr><td>Instructions</td><td>Who the agent is, how it works, what it must never do, how it reports</td><td>agent file body</td><td><code>--append-system-prompt</code></td></tr>
+    <tr><td>Tools removed</td><td>What the agent cannot do at all</td><td><code>disallowedTools</code></td><td><code>--disallowedTools</code></td></tr>
+    <tr><td>Tools pre-allowed</td><td>What it may do without asking</td><td><code>allowedTools</code></td><td><code>--allowedTools</code></td></tr>
+    <tr><td>Tools it must ask about</td><td>What a person approves every single time, even when your own settings say “always allow”</td><td><code>askTools</code></td><td>a settings file for that run</td></tr>
+    <tr><td>MCP servers</td><td>Which servers exist for it at all</td><td><code>mcpServers</code></td><td><code>--strict-mcp-config</code>, or denied by name</td></tr>
+    <tr><td>Permission mode</td><td>What happens for everything else</td><td><code>permissionMode</code></td><td><code>--permission-mode</code></td></tr>
+    <tr><td>Model</td><td>How much reasoning it gets, and what it costs</td><td><code>model</code></td><td><code>--model</code></td></tr>
+    <tr><td>Task brief</td><td>The one job, with its files and its check</td><td>engine</td><td>the first message</td></tr>
+    <tr><td>Reply format</td><td>The exact JSON the engine will parse</td><td>engine</td><td>appended to the brief</td></tr>
+  </table>
+  <p>The instructions are <b>appended</b> to Claude Code’s own system prompt, not a replacement for it. The agent keeps everything Claude Code already knows, including the project’s <code>CLAUDE.md</code>.</p>
+</section>
+
+<section id="agent-rules">
+  <h2><span class="n">11</span>Design rules for an agent</h2>
+  <ol>
+    <li><b>One job.</b> An agent that plans and builds will skip planning. An agent that builds and reviews will pass its own work. Split the roles; the workflow joins them.</li>
+    <li><b>Limit by construction, not by request.</b> “Do not edit files” in the instructions is a request. Removing a tool is a fact. The Planner cannot change anything because it has no editing tool and no shell. Be exact about what a removal covers: the Verifier loses <code>Edit</code> and <code>Write</code> but keeps a shell, because it must run checks, and a shell can write files. Its “never edit” is therefore held by its instructions and by auto mode, not by construction. On Windows the shell tool is named <code>PowerShell</code>, so a truly read-only agent must lose both <code>Bash</code> and <code>PowerShell</code>.</li>
+    <li><b>Write down only what the agent cannot discover.</b> It can read the tech stack from the repository. It cannot know that an old mobile app still depends on a legacy table. Instructions a strong model can infer are noise, and emphatic reminders pull it off course.</li>
+    <li><b>Tell it how it will be judged.</b> The Builder is told a reviewer will assume there is a bug. That changes what it checks before it says “done”.</li>
+    <li><b>Give uncertainty a place to go.</b> The Planner has a <code>questions</code> field; a mission with questions will not start unattended. Without such a place an agent guesses.</li>
+    <li><b>Make stopping legitimate.</b> “If you are blocked, stop and say what you need” prevents a faked result.</li>
+    <li><b>Choose the model by the role.</b> The plan is the one decision everything else depends on, so the Planner keeps your default model. Workers do scoped tasks and there are several of them, so they default to Sonnet. <a class="ref" href="#cost">Section 26</a> has the numbers.</li>
+    <li><b>One identity, many roles.</b> Who the crew is — its values, its voice, who it works for — is written once, in the Persona, and placed in front of every agent’s own instructions. Twelve agents then behave as one crew without the same text being copied into twelve files that drift apart. The role is stated to win wherever the two seem to differ: “warm” must never mean the Verifier passes weak work.</li>
+    <li><b>The engine owns the reply format.</b> The plan and verdict formats are not in the agent files. You can rewrite a role completely without being able to break what the engine parses.</li>
+  </ol>
+</section>
+
+<section id="agent-file">
+  <h2><span class="n">12</span>The agent file <span class="st built">BUILT</span></h2>
+  <p>One Markdown file per agent in <code>~/.tentacode/agents/</code>. The settings are the frontmatter; the instructions are the body. The file name is the agent’s id. This is the shape Claude Code’s own agent files use, so the files can be read, edited, copied or versioned by hand. The Crew tab’s editor writes the same files.</p>
+<pre><code><span class="c">---</span>
+<span class="k">name:</span> Verifier
+<span class="k">kind:</span> verifier            <span class="c"># planner | builder | verifier | custom</span>
+<span class="k">glyph:</span> ◇                  <span class="c"># its mark on the board and the Map</span>
+<span class="k">description:</span> Reviews a finished task with a fresh context and assumes it has a bug. Has no editing tools.
+<span class="k">model:</span> sonnet             <span class="c"># empty = your Claude default</span>
+<span class="k">permissionMode:</span> auto      <span class="c"># default | acceptEdits | auto | dontAsk | plan</span>
+<span class="k">allowedTools:</span>             <span class="c"># comma-separated; may use without asking</span>
+<span class="k">disallowedTools:</span> Edit, Write, NotebookEdit, Bash(git push:*), Bash(ssh:*)   <span class="c"># a tool, or one command of a tool</span>
+<span class="k">askTools:</span>                 <span class="c"># approved by you every time, even over "always allow"</span>
+<span class="k">mcpServers:</span> none          <span class="c"># * for every server, none, or the names it needs</span>
+<span class="c">---</span>
+
+You are the Verifier in a crew of coding agents. Another agent says a task is
+finished. Assume it is not: your job is to find the bug.
+
+How to work:
+- Never edit, create or delete project files. You inspect, and you run checks.
+- Do not trust the builder's summary. Open the files it names. Run the task's
+  check and read the actual output.
+- Pass only work you would merge without looking again. If you could not run
+  the check, that is a fail with the reason, never a pass.
+- Report issues concretely: the file, what is wrong, what would be right.</code></pre>
+  <p><code>kind</code> decides how a mission uses the agent. A <code>custom</code> agent is not used by missions; it can be started by hand for a one-off conversation. Deleting a built-in agent resets it to how it shipped, because the engine needs one of each role to exist.</p>
+</section>
+
+<section id="roles">
+  <h2><span class="n">13</span>Built-in roles <span class="st built">BUILT</span></h2>
+  <table>
+    <tr><th style="width:13%">Role</th><th>Job</th><th style="width:15%">Model</th><th style="width:15%">Permissions</th><th style="width:25%">Cannot</th></tr>
+    <tr><td>◈ Planner</td><td>Read the project, split the goal into the fewest tasks, give each a check, list each task’s files, raise questions</td><td>your default</td><td>ask</td><td>edit files or run any command</td></tr>
+    <tr><td>◆ Builder</td><td>Build exactly one task, stay inside its files, run the check, summarise</td><td>Sonnet</td><td>auto</td><td>—</td></tr>
+    <tr><td>◇ Verifier</td><td>Review one finished task from a fresh context, assuming a bug; run the check; give a verdict</td><td>Sonnet</td><td>auto</td><td>use the editing tools (it keeps a shell to run checks)</td></tr>
+  </table>
+  <h3>The identity, and the agent that speaks first <span class="st built">BUILT</span></h3>
+  <table>
+    <tr><th style="width:20%">Agent</th><th>What it is</th><th style="width:30%">Limits</th></tr>
+    <tr><td>✦ Persona</td><td>Not a worker: the identity of the whole crew, called OctoCode by default. It says who the crew works for, what it values and in what order, how it speaks, and what it will not do. Edit this one file and every agent changes with it. It can also be spoken to directly, and then answers as the crew.</td><td>No edit or shell tools, no MCP server</td></tr>
+    <tr><td>○ In My Own Words</td><td>Before a mission is planned, it says back how it understands the goal: what you want, why it thinks you want it, what done looks like, what it is taking for granted, what it will leave alone, and what it is not sure about. It reads the project first, so the reading is about this project. It does not plan or solve.</td><td>No edit or shell tools; <code>context-vault</code> only; Sonnet</td></tr>
+  </table>
+  <p>These three are the core crew, and they are enough to run a mission. They are general: the Builder builds in any language. The work in your history calls for more specific agents; they are listed in <a class="ref" href="#roster">section 14</a>.</p>
+  <p>A mission is not tied to one kind of builder. When more than one builder is defined, the planner is shown the list and names one for each task; a task it leaves unnamed goes to the general Builder <span class="st built">BUILT</span>. In a real test the planner gave “add mean.js and its test” to the Builder and “build the results page” to the Interface Builder.</p>
+</section>
+
+<!-- merged:start roster -->
+<section id="roster">
+  <h2><span class="n">14</span>The agents required</h2>
+  <p class="intro">25 agents, each tied to something in sections <a class="ref" href="#apps">6</a> to <a class="ref" href="#workflows">9</a>: 5 core agents that have run for real (the crew’s identity, the agent that says your goal back, and the Planner, Builder and Verifier), 7 Tier 1 agents that are written and have had their limits verified, and 13 still planned.</p>
+  <p>“Defined” means exactly this: the agent file ships with the app, and the agent was started for real and shown to be unable to do what its limits forbid (<code>npm run verify:agents</code>). It does not yet mean the agent does its job well on your client systems. That is the next thing to find out, one agent at a time.</p>
+  <table class="wide">
+    <tr><th style="width:15%">Agent</th><th>Division of labour</th><th style="width:19%">Evidence</th><th style="width:15%">Limits</th><th style="width:13%">MCP servers</th><th style="width:8%">Model</th></tr>
+<tr class="sep"><td colspan="6">Core crew — exists today</td></tr>
+<tr><td><b>✦ Persona</b><br /><span class="st built">BUILT</span></td><td>The identity of the whole crew: who it works for, what it values, how it speaks. Placed in front of every agent’s instructions; also answers as the crew when spoken to.</td><td>every agent</td><td>No edit or shell tools</td><td>none</td><td>Sonnet</td></tr>
+<tr><td><b>○ In My Own Words</b><br /><span class="st built">BUILT</span></td><td>Says the goal back in its own words before anything is planned, and waits for your yes or your correction.</td><td>7,694 requests typed fast, often with mistakes and mixed languages</td><td>No edit or shell tools</td><td>context-vault only</td><td>Sonnet</td></tr>
+<tr><td><b>◈ Planner</b><br /><span class="st built">BUILT</span></td><td>Turns a goal into tasks, each with a check and a file list. Raises questions instead of guessing.</td><td>231 planning requests</td><td>No edit or shell tools</td><td>context-vault only</td><td>your default</td></tr>
+<tr><td><b>◆ Builder (general)</b><br /><span class="st built">BUILT</span></td><td>Builds one task in any stack. The fallback when no specialist fits.</td><td>1,583 build requests</td><td>auto mode; push and SSH refused</td><td>none</td><td>Sonnet</td></tr>
+<tr><td><b>◇ Verifier</b><br /><span class="st built">BUILT</span></td><td>Reviews one finished task from a fresh context, assuming a bug.</td><td>every task</td><td>No editing tools; push and SSH refused</td><td>none</td><td>Sonnet</td></tr>
+<tr class="sep"><td colspan="6">Tier 1 — client delivery, where most of the work is — written, limits verified</td></tr>
+<tr><td><b>▲ Request Analyst</b><br /><span class="st defined">DEFINED</span></td><td>Reads a pasted admin or client message (often Hiligaynon or Tagalog, with screenshots) and writes what is being asked, where in the app it lives, which data it touches, and what must be asked back.</td><td>417 relayed requests</td><td>Read-only: no edit, no shell</td><td>context-vault only</td><td>your default</td></tr>
+<tr><td><b>◆ Laravel Builder</b><br /><span class="st defined">DEFINED</span></td><td>Features and fixes in PHP and Blade, following each app’s own conventions; runs the syntax check and the tests before reporting.</td><td>8,680 PHP and Blade changes, most of them in the 9 client systems</td><td>auto mode; push and SSH refused</td><td>none</td><td>Sonnet</td></tr>
+<tr><td><b>■ Interface Builder</b><br /><span class="st defined">DEFINED</span></td><td>Layout and visual work: clearer screens, consistent style, responsive behaviour. Proves each change with a screenshot.</td><td>819 design requests, usually with a screenshot attached</td><td>auto mode; push and SSH refused</td><td>none yet; a browser server is a gap</td><td>Sonnet</td></tr>
+<tr><td><b>○ Data Auditor</b><br /><span class="st defined">DEFINED</span></td><td>Checks payroll, attendance, billing and records against what was reported. Answers with the evidence. Never writes.</td><td>639 data requests; 105 tinker and 126 local database runs</td><td>No editing tools; you approve every shell command</td><td>none yet; a read-only database server is a gap</td><td>Sonnet</td></tr>
+<tr><td><b>△ QA Tester</b><br /><span class="st defined">DEFINED</span></td><td>Uses the running app the way a user would: clicks through the change, reads the console, saves screenshots as proof.</td><td>516 test requests; 2,104 browser-tool calls</td><td>No editing tools; push and SSH refused</td><td>none yet; a browser server is a gap</td><td>Sonnet</td></tr>
+<tr><td><b>● Release Operator</b><br /><span class="st defined">DEFINED</span></td><td>Commits, pushes, deploys over SSH, runs migrations, takes a backup first and checks the live site after. Every deploy waits for your approval.</td><td>1,011 deploy requests; 222 pushes; 20 servers; 10 deployed apps</td><td>No editing tools; force-push and hard reset refused; you approve every push, commit, SSH command and migration</td><td>none</td><td>your default</td></tr>
+<tr><td><b>□ Update Writer</b><br /><span class="st defined">DEFINED</span></td><td>Writes the client-facing update for what changed (the “Update … SEND” packages), descriptions, billing notes and reply drafts in the client’s language.</td><td>188 drafting requests; 79 update packages found in Downloads</td><td>No shell; writes documents only; sends nothing</td><td>Claude Docs only</td><td>Sonnet</td></tr>
+<tr class="sep"><td colspan="6">Tier 2 — supporting roles — not written yet</td></tr>
+<tr><td><b>✦ Bug Investigator</b><br /><span class="st planned">PLANNED</span></td><td>Reproduces a reported problem and finds the cause before any builder edits code. Hands over the cause, the evidence and the smallest fix.</td><td>795 bug requests</td><td>No editing tools</td><td>context-vault</td><td>your default</td></tr>
+<tr><td><b>◇ Code Reviewer</b><br /><span class="st planned">PLANNED</span></td><td>Audits a module, a git range or a whole setup; security checks. Reports findings, changes nothing.</td><td>422 review requests</td><td>No editing tools</td><td>—</td><td>Sonnet</td></tr>
+<tr><td><b>◈ Researcher</b><br /><span class="st planned">PLANNED</span></td><td>Web, papers and repositories; compares options; cites every source.</td><td>516 research requests; 421 searches, 330 page reads</td><td>No edit tools outside its notes</td><td>ai-researcher</td><td>Sonnet</td></tr>
+<tr><td><b>■ Technical Writer</b><br /><span class="st planned">PLANNED</span></td><td>HTML and Markdown documentation, flowcharts, LaTeX, Word and PDF output.</td><td>523 document requests; 2,312 document files changed</td><td>Writes documents only</td><td>Claude Docs</td><td>Sonnet</td></tr>
+<tr><td><b>● Memory Keeper</b><br /><span class="st planned">PLANNED</span></td><td>At the start, loads what is already known about the project. At the end, records decisions and lessons.</td><td>647 memory updates in 66 conversations</td><td>Writes only to memory</td><td>context-vault</td><td>Haiku</td></tr>
+<tr><td><b>▲ Mobile Packager</b><br /><span class="st planned">PLANNED</span></td><td>Android wrappers (Kotlin, Gradle) for the Laravel apps, APK builds, and the Flutter app.</td><td>324 Android and Flutter changes; 3 Laravel apps with an Android side</td><td>auto mode</td><td>—</td><td>Sonnet</td></tr>
+<tr class="sep"><td colspan="6">Tier 3 — specialist lines and personal work — not written yet</td></tr>
+<tr><td><b>◆ ML Engineer</b><br /><span class="st planned">PLANNED</span></td><td>Runs experiments: train, evaluate, measure, write up the finding.</td><td>851 changes; 176 model requests</td><td>auto mode</td><td>attentionstream · ai-researcher</td><td>your default</td></tr>
+<tr><td><b>○ Market Analyst</b><br /><span class="st planned">PLANNED</span></td><td>Reads the market and your account, marks levels, sizes a trade. Cannot place an order.</td><td>257 trading requests; 300 MT5 calls</td><td>Read-only; no edit, no shell</td><td>mt5-readonly</td><td>your default</td></tr>
+<tr><td><b>◆ Strategy Developer</b><br /><span class="st planned">PLANNED</span></td><td>Writes and backtests the Expert Advisor and the charting app.</td><td>357 MQL5 changes</td><td>auto mode</td><td>mt5-readonly</td><td>Sonnet</td></tr>
+<tr><td><b>△ Reverse Engineer</b><br /><span class="st planned">PLANNED</span></td><td>Game files, formats and scripts; builds mods.</td><td>336 changes, 1,802 shell commands</td><td>auto mode</td><td>rea</td><td>Sonnet</td></tr>
+<tr><td><b>□ Media Operator</b><br /><span class="st planned">PLANNED</span></td><td>Drives the image and video generation pipelines.</td><td>266 changes</td><td>auto mode</td><td>—</td><td>Sonnet</td></tr>
+<tr><td><b>✦ Career Assistant</b><br /><span class="st planned">PLANNED</span></td><td>Résumés, cover letters, forms, recruiter replies, meeting preparation.</td><td>at least 6 conversations; 108 changes in the applications folder</td><td>Writes documents only</td><td>Gmail · Google Calendar · Google Drive</td><td>Sonnet</td></tr>
+<tr><td><b>● Workstation Admin</b><br /><span class="st planned">PLANNED</span></td><td>Disk clean-up, archiving to Drive, installs, sign-in problems. Deleting waits for your approval.</td><td>at least 5 conversations</td><td>Deletes and moves gated</td><td>Google Drive</td><td>Sonnet</td></tr>
+  </table>
+  <h3>Why these lines, and not more or fewer</h3>
+  <ul>
+    <li><b>Agents are split by role, not by client.</b> There is no “RJ Tech agent”. What is particular to one client system belongs in that project’s <code>CLAUDE.md</code> and in memory, which every agent working there reads. A Laravel Builder then serves all nine client systems.</li>
+    <li><b>A role becomes its own agent when its limits differ.</b> The Data Auditor and the Laravel Builder both read PHP; one must never be able to write. The Release Operator may push and use SSH; no builder may. Different limits, different agent.</li>
+    <li><b>Reading and judging are separated from doing.</b> Six of the agents are given no editing tools: Request Analyst, Bug Investigator, Data Auditor, Code Reviewer, QA Tester and Market Analyst. That is where your history shows the most risk: production data, live servers and money. Be exact about what this guarantees. The Request Analyst and the Market Analyst have no shell either, so they cannot change anything. The other four keep a shell to run checks, and a shell can write, so for them “changes nothing” is held partly by instructions.</li>
+    <li><b>Tier 3 could wait.</b> The specialist lines are real in the history but each is one line of work with its own rhythm. They gain less from a crew than client delivery does.</li>
+  </ul>
+</section>
+<!-- merged:end -->
+
+<section id="mission">
+  <h2><span class="n">15</span>The mission loop <span class="st built">BUILT</span></h2>
+  <p class="intro">The one workflow that exists today: plan, approve, build in parallel, review independently, loop on failure.</p>
+  <figure>
+    <svg viewBox="0 0 940 410" role="img" aria-label="Mission loop: goal, planner, plan, approval, queue, builders, verifier, pass or fail">
+      <defs>
+        <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="rgba(255,255,255,.75)" /></marker>
+      </defs>
+      <rect class="b" x="24" y="40" width="120" height="58" rx="4" /><text class="t" x="40" y="66">Goal</text><text class="s" x="40" y="84">you write it</text>
+      <path class="ln" d="M144 69 H176" marker-end="url(#a2)" />
+      <rect class="b" x="178" y="40" width="150" height="58" rx="4" /><text class="t" x="194" y="66">◈ Planner</text><text class="s" x="194" y="84">reads the project</text>
+      <path class="ln" d="M328 69 H360" marker-end="url(#a2)" />
+      <rect class="b" x="362" y="40" width="160" height="58" rx="4" /><text class="t" x="378" y="66">Plan</text><text class="s" x="378" y="84">tasks · checks · files</text>
+      <path class="ln" d="M522 69 H554" marker-end="url(#a2)" />
+      <rect class="bs" x="556" y="40" width="170" height="58" rx="4" /><text class="t" x="572" y="66" style="fill:#000">You approve</text><text class="s" x="572" y="84" style="fill:rgba(0,0,0,.7)">gate: nothing built before</text>
+      <path class="lnd" d="M641 40 C641 18, 442 18, 442 38" marker-end="url(#a2)" /><text class="m" x="541" y="14" text-anchor="middle">or: ask for changes</text>
+      <path class="ln" d="M726 69 H758" marker-end="url(#a2)" />
+      <rect class="b" x="760" y="40" width="156" height="58" rx="4" /><text class="t" x="776" y="66">Task queue</text><text class="s" x="776" y="84">starts what can start</text>
+
+      <path class="ln" d="M838 98 V150 H250 V186" marker-end="url(#a2)" />
+      <path class="ln" d="M560 150 V186" marker-end="url(#a2)" />
+      <text class="m" x="700" y="142" text-anchor="middle">in parallel when their files do not overlap</text>
+
+      <rect class="b" x="150" y="188" width="200" height="62" rx="4" /><text class="t" x="166" y="214">◆ Builder · task 1</text><text class="s" x="166" y="232">builds, runs the check</text>
+      <rect class="b" x="460" y="188" width="200" height="62" rx="4" /><text class="t" x="476" y="214">◆ Builder · task 2</text><text class="s" x="476" y="232">builds, runs the check</text>
+
+      <path class="ln" d="M250 250 V296" marker-end="url(#a2)" /><text class="m" x="258" y="278">“done” + summary</text>
+      <path class="ln" d="M560 250 V296" marker-end="url(#a2)" />
+      <rect class="b" x="150" y="298" width="200" height="62" rx="4" /><text class="t" x="166" y="324">◇ Verifier (new process)</text><text class="s" x="166" y="342">has not seen the builder think</text>
+      <rect class="b" x="460" y="298" width="200" height="62" rx="4" /><text class="t" x="476" y="324">◇ Verifier (new process)</text><text class="s" x="476" y="342">assumes there is a bug</text>
+
+      <path class="lnd" d="M150 329 H96 V219 H148" marker-end="url(#a2)" /><text class="m" x="30" y="268">fail:</text><text class="m" x="30" y="282">issues go</text><text class="m" x="30" y="296">back</text>
+      <path class="ln" d="M660 329 H738" marker-end="url(#a2)" /><text class="m" x="699" y="321" text-anchor="middle">pass</text>
+      <rect class="bs" x="740" y="300" width="176" height="58" rx="4" /><text class="t" x="756" y="326" style="fill:#000">Passed</text><text class="s" x="756" y="344" style="fill:rgba(0,0,0,.7)">task closed</text>
+      <path class="lnd" d="M560 360 V386 H738" marker-end="url(#a2)" /><text class="m" x="640" y="400" text-anchor="middle">out of attempts</text>
+      <rect class="bd" x="740" y="368" width="176" height="34" rx="4" /><text class="t" x="756" y="390">Needs you</text>
+    </svg>
+    <figcaption>The white boxes are the two places the outcome is decided: your approval of the plan, and a passed review. Dashed lines are the paths taken when something is not right.</figcaption>
+  </figure>
+  <h3>Before the plan: In My Own Words <span class="st built">BUILT</span></h3>
+  <p>A mission now begins one step earlier than the diagram shows. The goal goes first to the In My Own Words agent, which says it back in the crew’s voice. You then either confirm (“Yes, that is what I mean”) or correct it, and it says the whole thing again. Only a confirmed reading goes on to the Planner, together with the goal exactly as you wrote it.</p>
+  <ul>
+    <li><b>Why it is first.</b> A misunderstanding caught here costs one short reply. Caught after the build, it costs the build. Goals are typed quickly, with mistakes and mixed languages; this is where that is absorbed.</li>
+    <li><b>What it is not.</b> It does not plan, and it is told not to echo: a reading that could be made by rearranging your sentence is not a reading.</li>
+    <li><b>It never blocks the mission.</b> If the agent fails or is stopped, the mission plans from the goal as written. The step can be switched off per mission.</li>
+    <li><b>What it cost in the test.</b> About $0.10 to $0.20 for a reading and one correction, on Sonnet.</li>
+  </ul>
+  <h3>The three rules that shape it</h3>
+  <ol>
+    <li><b>The agent that does the work never verifies the work.</b> Each review is a new process. It gets the task and the builder’s summary, and reads the result on disk. It has not seen the builder’s reasoning, so it cannot be talked into it.</li>
+    <li><b>A task is finished when its check passes, not when an agent says so.</b> Only a pass, or running out of attempts, ends the loop. A reviewer that gives no readable verdict is asked once more; no verdict is never a pass.</li>
+    <li><b>Two builders never share files.</b> Builders work in the same folder, so a task starts only when no running task has claimed any of its files. A task that lists no files is treated as touching everything and runs alone.</li>
+  </ol>
+  <p>A failed review goes back to the <b>same</b> builder, which still holds the context of what it did, together with the reviewer’s issues word for word. The next review is again a fresh reviewer.</p>
+</section>
+
+<section id="states">
+  <h2><span class="n">16</span>States and protocols <span class="st built">BUILT</span></h2>
+  <h3>A task’s life</h3>
+  <figure>
+    <svg viewBox="0 0 940 250" role="img" aria-label="Task state machine">
+      <defs>
+        <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="rgba(255,255,255,.75)" /></marker>
+      </defs>
+      <rect class="b" x="24" y="76" width="130" height="50" rx="25" /><text class="t" x="89" y="106" text-anchor="middle">todo</text>
+      <path class="ln" d="M154 101 H240" marker-end="url(#a3)" /><text class="m" x="197" y="92" text-anchor="middle">slot free,</text><text class="m" x="197" y="120" text-anchor="middle">files free</text>
+      <rect class="b" x="242" y="76" width="150" height="50" rx="25" /><text class="t" x="317" y="106" text-anchor="middle">building</text>
+      <path class="ln" d="M392 101 H478" marker-end="url(#a3)" /><text class="m" x="435" y="92" text-anchor="middle">builder’s</text><text class="m" x="435" y="120" text-anchor="middle">turn ends</text>
+      <rect class="b" x="480" y="76" width="150" height="50" rx="25" /><text class="t" x="555" y="106" text-anchor="middle">verifying</text>
+      <path class="ln" d="M630 101 H716" marker-end="url(#a3)" /><text class="m" x="673" y="92" text-anchor="middle">pass</text>
+      <rect class="bs" x="718" y="76" width="130" height="50" rx="25" /><text class="t" x="783" y="106" text-anchor="middle" style="fill:#000">done</text>
+
+      <path class="lnd" d="M555 76 C555 26, 317 26, 317 74" marker-end="url(#a3)" /><text class="m" x="436" y="30" text-anchor="middle">fail, attempts left → issues sent to the builder</text>
+      <path class="lnd" d="M555 126 V176 H640" marker-end="url(#a3)" /><text class="m" x="600" y="226" text-anchor="middle">fail with no attempts left, or an agent ended early</text>
+      <rect class="bd" x="642" y="152" width="150" height="50" rx="25" /><text class="t" x="717" y="182" text-anchor="middle">failed</text>
+      <path class="lnd" d="M89 126 V176 H180" marker-end="url(#a3)" /><text class="m" x="60" y="226">a task it depends on failed</text>
+      <rect class="bd" x="182" y="152" width="130" height="50" rx="25" /><text class="t" x="247" y="182" text-anchor="middle">blocked</text>
+      <text class="m" x="800" y="182">“Try again” →</text><text class="m" x="800" y="196">back to todo</text>
+    </svg>
+    <figcaption>On the board, <b>failed</b> is the “Needs you” column. Retrying a failed task also unblocks whatever was waiting on it.</figcaption>
+  </figure>
+  <h3>A mission’s life</h3>
+  <table>
+    <tr><th style="width:22%">State</th><th>Meaning</th><th style="width:30%">Leaves when</th></tr>
+    <tr><td><code>understanding</code></td><td>In My Own Words is reading the goal and the project</td><td>it has said the goal back, or it failed (then: planning)</td></tr>
+    <tr><td><code>awaiting_understanding</code></td><td>Its reading is on the board; nothing is planned</td><td>you confirm, or correct it</td></tr>
+    <tr><td><code>planning</code></td><td>The planner is reading the project</td><td>a plan is parsed, or the planner fails</td></tr>
+    <tr><td><code>awaiting_approval</code></td><td>A plan exists; nothing is built</td><td>you approve, or send it back</td></tr>
+    <tr><td><code>running</code></td><td>Builders and verifiers are working</td><td>no task is left to start or finish</td></tr>
+    <tr><td><code>done</code></td><td>Every task passed its review</td><td>—</td></tr>
+    <tr><td><code>attention</code></td><td>Finished, but at least one task did not pass</td><td>you retry a task</td></tr>
+    <tr><td><code>stopped</code> / <code>failed</code></td><td>You stopped it, or no usable plan was produced</td><td>—</td></tr>
+  </table>
+  <h3>The plan protocol</h3>
+  <p>The planner must end its reply with one JSON object. The engine keeps at most 8 tasks, renumbers them <code>t1…</code>, and drops any dependency that names a task that does not exist. A reply without usable JSON is asked for once more, then the mission fails.</p>
+<pre><code>{
+  <span class="k">"summary"</span>: "what will exist when this is done",
+  <span class="k">"questions"</span>: ["only if the goal is ambiguous in a way that changes what is built"],
+  <span class="k">"tasks"</span>: [
+    {
+      <span class="k">"id"</span>: "t1",
+      <span class="k">"title"</span>: "short imperative title",
+      <span class="k">"spec"</span>: "precise enough for an agent that has not read this conversation",
+      <span class="k">"verify"</span>: "the observable pass/fail check",
+      <span class="k">"files"</span>: ["relative/path/it/creates/or/changes.js"],
+      <span class="k">"dependsOn"</span>: []
+    }
+  ]
+}</code></pre>
+  <h3>The verdict protocol</h3>
+<pre><code>{
+  <span class="k">"verdict"</span>: "pass" | "fail",
+  <span class="k">"summary"</span>: "what was checked and what was seen",
+  <span class="k">"issues"</span>: ["file, what is wrong, what would be right"]
+}</code></pre>
+</section>
+
+<section id="patterns">
+  <h2><span class="n">17</span>Workflow patterns</h2>
+  <p class="intro">Every multi-agent process is built from a small set of shapes. Workflow engineering is choosing the right ones and joining them. The filled box in each row is where the result is decided.</p>
+  <div class="grid">
+    <div class="card">
+      <h3>Build–verify loop <span class="st built">BUILT</span></h3>
+      <div class="flowrow"><i>build</i>→<i class="f">verify</i>→<i>done</i> <span>↺ fail</span></div>
+      <p>One agent does, a different one checks, failures go back. The base unit of everything else; without it the other shapes only multiply unchecked work.</p>
+    </div>
+    <div class="card">
+      <h3>Plan then execute <span class="st built">BUILT</span></h3>
+      <div class="flowrow"><i>plan</i>→<i class="f">gate</i>→<i>execute</i></div>
+      <p>A read-only agent decides the work before anyone changes a file, and a person approves. Cheap insurance against building the wrong thing.</p>
+    </div>
+    <div class="card">
+      <h3>Fan-out / fan-in <span class="st built">BUILT</span></h3>
+      <div class="flowrow"><i>split</i>→<i>A</i><i>B</i><i>C</i>→<i class="f">collect</i></div>
+      <p>Independent tasks run at the same time. Needs a rule that keeps them independent; here, file claims. Saves time, not money.</p>
+    </div>
+    <div class="card">
+      <h3>Queue (software factory) <span class="st sim">SIMULATED</span></h3>
+      <div class="flowrow"><i>queue</i>→<i>next task</i>→<i class="f">until empty</i></div>
+      <p>The process runs until nothing is left in “to do” or “building”. Dependencies and attempts decide the order and the exits.</p>
+    </div>
+    <div class="card">
+      <h3>Pipeline <span class="st planned">PLANNED</span></h3>
+      <div class="flowrow"><i class="d">research</i>→<i class="d">design</i>→<i class="d">build</i>→<i class="d f">check</i></div>
+      <p>Fixed stages, each handing its result to the next. For work whose steps are known in advance, such as reproduce → fix → verify for a bug.</p>
+    </div>
+    <div class="card">
+      <h3>Panel and judge <span class="st planned">PLANNED</span></h3>
+      <div class="flowrow"><i class="d">reviewer ×3</i>→<i class="d f">judge</i></div>
+      <p>Several reviewers look at one thing from different angles (correctness, security, performance); one agent merges their findings. For reviews, not for building.</p>
+    </div>
+    <div class="card">
+      <h3>Deterministic check <span class="st planned">PLANNED</span></h3>
+      <div class="flowrow"><i class="d">build</i>→<i class="d f">command exits 0?</i>→<i class="d">verify</i></div>
+      <p>The engine runs the task’s command itself. No agent, no tokens, no opinion. An agent reviews only what already passes.</p>
+    </div>
+    <div class="card">
+      <h3>Scheduled / triggered <span class="st planned">PLANNED</span></h3>
+      <div class="flowrow"><i class="d">trigger</i>→<i class="d">workflow</i>→<i class="d f">report</i></div>
+      <p>A workflow started by an event (a new release, a nightly time) rather than by hand. Only worth building once the inner loop is reliable.</p>
+    </div>
+  </div>
+</section>
+
+<section id="workflow-defs">
+  <h2><span class="n">18</span>Workflow definitions <span class="st planned">PLANNED</span></h2>
+  <p class="intro">Today the Plan → Build → Verify workflow is written into the engine. The next step is to make a workflow <b>data</b>, the same way an agent already is: a file that names stages and how they connect, which the engine reads and runs.</p>
+  <p>The clearest case for it is workflow A in <a class="ref" href="#workflows">section 9</a>: a client request carried through to a delivered update. It has stages before the build (understand the request, check the data) and after it (test in the browser, deploy, write the update) that Plan → Build → Verify cannot express.</p>
+  <div class="callout plan">
+    <span class="tag">Proposal — not built</span>
+    <p>Everything in this section is a design to be reviewed before it is written. The format below is the starting point, not a commitment.</p>
+  </div>
+  <h3>Proposed format</h3>
+  <p>A workflow file in <code>~/.tentacode/workflows/</code>. Each stage has a type; the engine knows how to run each type. The existing mission becomes the first workflow file instead of being special.</p>
+<pre><code>{
+  <span class="k">"id"</span>: "plan-build-verify",
+  <span class="k">"name"</span>: "Plan, build, verify",
+  <span class="k">"stages"</span>: [
+    { <span class="k">"id"</span>: "plan",    <span class="k">"type"</span>: "agent",  <span class="k">"agent"</span>: "planner", <span class="k">"output"</span>: "plan" },
+    { <span class="k">"id"</span>: "approve", <span class="k">"type"</span>: "gate",   <span class="k">"ask"</span>: "Approve this plan?" },
+    { <span class="k">"id"</span>: "build",   <span class="k">"type"</span>: "fanout", <span class="k">"over"</span>: "plan.tasks", <span class="k">"maxParallel"</span>: 2,
+      <span class="k">"each"</span>: [
+        { <span class="k">"type"</span>: "agent",  <span class="k">"agent"</span>: "builder" },
+        { <span class="k">"type"</span>: "check",  <span class="k">"command"</span>: "{task.checkCommand}", <span class="k">"optional"</span>: true },
+        { <span class="k">"type"</span>: "review", <span class="k">"agent"</span>: "verifier", <span class="k">"onFail"</span>: "back", <span class="k">"maxAttempts"</span>: 2 }
+      ] }
+  ]
+}</code></pre>
+  <h3>Proposed stage types</h3>
+  <table>
+    <tr><th style="width:14%">Type</th><th>What the engine does</th><th style="width:34%">Ends when</th></tr>
+    <tr><td><code>agent</code></td><td>Starts one agent with a brief and waits for its turn to end</td><td>the turn ends; its reply is the stage’s output</td></tr>
+    <tr><td><code>fanout</code></td><td>Runs a sub-sequence once per item of a list an earlier stage produced, in parallel up to a limit</td><td>every item is finished or failed</td></tr>
+    <tr><td><code>review</code></td><td>Starts a fresh reviewer; on a fail, sends the issues back to the agent before it and repeats</td><td>a pass, or attempts run out</td></tr>
+    <tr><td><code>check</code></td><td>Runs a command itself and reads the exit code</td><td>the command exits</td></tr>
+    <tr><td><code>gate</code></td><td>Stops and asks a person</td><td>the person answers</td></tr>
+  </table>
+  <h3>Workflows this would make possible</h3>
+  <table>
+    <tr><th style="width:22%">Workflow</th><th>Stages</th><th style="width:30%">Use</th></tr>
+    <tr><td>Bug fix</td><td>reproduce (agent) → gate → fix (agent) → check (the repro command) → review</td><td>A bug with steps to reproduce</td></tr>
+    <tr><td>Review only</td><td>fanout over review angles (reviewer agents) → judge (agent)</td><td>Reviewing a branch before merging; changes nothing</td></tr>
+    <tr><td>Research then write</td><td>fanout over questions (researcher agents) → writer (agent) → review</td><td>A report or a design document</td></tr>
+    <tr><td>Refactor in batches</td><td>plan → gate → fanout over batches (builder → check: test suite → review)</td><td>A mechanical change across many files</td></tr>
+  </table>
+  <h3>What must be decided first</h3>
+  <ul>
+    <li><b>How a stage’s output reaches the next stage.</b> Proposal: each stage’s parsed reply is stored on the mission under its id, and briefs reference it (<code>{plan.tasks}</code>).</li>
+    <li><b>Whether loops other than review are needed.</b> Proposal: no. A general loop is the easiest way to build a process that never ends.</li>
+    <li><b>A workflow editor in the interface, or files only at first.</b> Proposal: files first, with a read-only diagram of the workflow in the Crew tab.</li>
+  </ul>
+</section>
+
+<section id="verification">
+  <h2><span class="n">19</span>The verification ladder</h2>
+  <p class="intro">Checks are not equal. The cheapest and most reliable ones should catch a mistake before an expensive one is asked to look.</p>
+  <table>
+    <tr><th style="width:5%"></th><th style="width:24%">Rung</th><th>What it catches</th><th style="width:15%">Cost</th><th style="width:15%">Status</th></tr>
+    <tr><td class="num">1</td><td>The codebase itself</td><td>APIs, types and lint rules that make the mistake impossible or fail loudly. Decided once, applied to every agent forever.</td><td>none per run</td><td>your project</td></tr>
+    <tr><td class="num">2</td><td>A deterministic check</td><td>A command with an exit code: the tests, a build, a script. No opinion involved.</td><td>seconds</td><td><span class="st planned">PLANNED</span></td></tr>
+    <tr><td class="num">3</td><td>The builder’s own check</td><td>The builder runs the task’s check before saying “done”. Catches the obvious; not independent.</td><td>part of the build</td><td><span class="st built">BUILT</span></td></tr>
+    <tr><td class="num">4</td><td>An independent reviewer</td><td>A fresh agent that assumes a bug: wrong behaviour that still runs, missed requirements, damage outside the task.</td><td>one session</td><td><span class="st built">BUILT</span></td></tr>
+    <tr><td class="num">5</td><td>You</td><td>Whether the right thing was built at all. The plan gate is here, at the start, where it is cheapest.</td><td>your time</td><td><span class="st built">BUILT</span></td></tr>
+  </table>
+  <p>Two lessons from teams running agents at scale apply directly. First, when an agent repeats a mistake, the lasting fix is rung 1: a lint rule or an API change, then cleaning up the old examples the next agent would copy. Second, verification is where the budget goes. One engineer quoted in the source material spends about 70% of her daily tokens on verifying and 20–30% on creating. A crew that spends as much on reviewing as on building is working as designed.</p>
+  <p><b>Writing a good check.</b> Ask what a plausible wrong result would look like, then pick a check that fails on it. “Move login to the new API” can be done by logging every existing user out; a check that only signs in a new user would pass. The check that matters is “a user who was already signed in is still signed in”.</p>
+</section>
+
+<!-- merged:start crews -->
+<section id="crews">
+  <h2><span class="n">20</span>Which agents work together</h2>
+  <p class="intro">Each recurring workflow from <a class="ref" href="#workflows">section 9</a>, as the crew that would run it. Only the first needs most of Tier 1; the rest are two or three agents. Every mission also begins with In My Own Words, unless you switch it off, and every agent carries the Persona.</p>
+  <table class="wide">
+    <tr><th style="width:3%"></th><th style="width:22%">Workflow</th><th>Crew, in order</th><th style="width:22%">Where you decide</th></tr>
+    <tr><td class="num">A</td><td>Client request to delivered update</td><td>Request Analyst → Data Auditor (if data is involved) → Planner → Laravel Builder and Interface Builder → Verifier → QA Tester → Release Operator → Update Writer</td><td>The plan; the deploy; the update before it is sent</td></tr>
+    <tr><td class="num">B</td><td>Check only</td><td>Request Analyst → Data Auditor → Update Writer</td><td>The reply</td></tr>
+    <tr><td class="num">C</td><td>Screen polish</td><td>Interface Builder ⇄ QA Tester (screenshots)</td><td>When it looks right</td></tr>
+    <tr><td class="num">D</td><td>Bug fix</td><td>Bug Investigator → Laravel Builder → Verifier → QA Tester</td><td>The cause, before the fix</td></tr>
+    <tr><td class="num">E</td><td>Production sync</td><td>Code Reviewer (compare) → Release Operator</td><td>Every change to the server</td></tr>
+    <tr><td class="num">F</td><td>Android app</td><td>Mobile Packager → QA Tester</td><td>The APK</td></tr>
+    <tr><td class="num">G</td><td>Research report</td><td>Researcher (several in parallel) → Technical Writer → Verifier</td><td>The question</td></tr>
+    <tr><td class="num">H</td><td>Model experiment</td><td>Planner → ML Engineer → Verifier → Technical Writer</td><td>The hypothesis</td></tr>
+    <tr><td class="num">I</td><td>Trading session</td><td>Market Analyst alone</td><td>Every trade; the agent only advises</td></tr>
+    <tr><td class="num">J</td><td>Audit</td><td>Code Reviewer (several, one per area) → Technical Writer</td><td>The scope</td></tr>
+    <tr><td class="num">K</td><td>Personal document</td><td>Career Assistant alone</td><td>Before anything is sent</td></tr>
+    <tr><td class="num">L</td><td>Remember</td><td>Memory Keeper, at the start and end of any workflow above</td><td>—</td></tr>
+  </table>
+  <p>Workflows C, I and K are one agent or a pair. They need good agent definitions more than orchestration, and can be used the day their agent file exists.</p>
+</section>
+<!-- merged:end -->
+
+<section id="communication">
+  <h2><span class="n">21</span>How agents communicate</h2>
+  <p class="intro">They do not talk to each other. Every message between two agents passes through the engine, which decides what the next agent is told. The project folder is the other channel: one agent writes files, the next one reads them.</p>
+  <h3>What is carried today <span class="st built">BUILT</span></h3>
+  <table>
+    <tr><th style="width:24%">From → to</th><th>What the engine passes</th><th style="width:26%">Form</th></tr>
+    <tr><td>Persona → every agent</td><td>The crew’s identity, placed in front of the agent’s own instructions when it starts</td><td>Text</td></tr>
+    <tr><td>You → In My Own Words</td><td>The goal, exactly as you wrote it</td><td>Text</td></tr>
+    <tr><td>In My Own Words → you</td><td>Its reading of the goal, for a yes or a correction</td><td>Prose, on the board</td></tr>
+    <tr><td>Engine → Planner</td><td>The goal as written, the reading you confirmed, the project folder, the list of builders</td><td>Text</td></tr>
+    <tr><td>Planner → engine</td><td>The plan: tasks, files, checks, dependencies, the builder for each</td><td>JSON the engine checks</td></tr>
+    <tr><td>Engine → Builder</td><td>One task: its specification, its files, its check, and the goal for context</td><td>Text</td></tr>
+    <tr><td>Builder → Verifier</td><td>The same task, plus the builder’s own summary, marked as not to be trusted</td><td>Text</td></tr>
+    <tr><td>Verifier → engine</td><td>The verdict: pass or fail, what was checked, the issues</td><td>JSON the engine checks</td></tr>
+    <tr><td>Engine → Builder</td><td>On a fail: the reviewer’s summary and issues, word for word</td><td>Text</td></tr>
+    <tr><td>Any agent → you</td><td>A permission request, shown on the card of the task it is blocking</td><td>A prompt you answer</td></tr>
+  </table>
+  <h3>Why not let agents message each other directly</h3>
+  <ul>
+    <li><b>Cost.</b> A message between two agents is a turn in two sessions, and both pay for it. A conversation between them can cost more than the work.</li>
+    <li><b>Loops.</b> Two agents that can reply to each other can do so forever. Through the engine, every exchange has a counted number of rounds.</li>
+    <li><b>The rule that matters would be gone.</b> A builder that can talk to its reviewer can persuade it. The reviewer sees the task and the files, and never the builder’s arguments.</li>
+    <li><b>It can be tested.</b> Because every handoff is one function in the engine, the whole process runs with scripted agents and no cost.</li>
+  </ul>
+  <h3>Helper programs: what exists and what is still to write</h3>
+  <table>
+    <tr><th style="width:26%">Helper</th><th>What it is for</th><th style="width:14%">Status</th></tr>
+    <tr><td>The mission engine</td><td>The messenger: carries every handoff in the table above</td><td><span class="st built">BUILT</span></td></tr>
+    <tr><td>Reply formats</td><td>The plan and the verdict as JSON, so the engine reads a decision instead of guessing from prose</td><td><span class="st built">BUILT</span></td></tr>
+    <tr><td>Handoff records for any stage</td><td>Each stage’s result stored on the mission and placed into the next stage’s brief. Needed for the longer client workflow (<a class="ref" href="#workflows">section 9</a>), where a Request Analyst’s brief must reach the Planner and a build’s summary must reach the Update Writer</td><td><span class="st planned">PLANNED</span></td></tr>
+    <tr><td>A mission notes file</td><td>One shared file per mission where agents write down what they discovered (“attendance is computed in PayrollService”), so the next agent does not rediscover it</td><td><span class="st planned">PLANNED</span></td></tr>
+    <tr><td>A crew MCP server</td><td>A small server of our own giving agents a few exact tools: read the mission’s context, add a note, ask you a question, report being blocked. It would fix a known gap: today a builder that is blocked can only say so in prose, and is sent to review as if it had finished</td><td><span class="st planned">PLANNED</span></td></tr>
+    <tr><td>Capability servers</td><td>Not communication, but also helper programs: a browser server and a read-only database server (<a class="ref" href="#mcp">section 25</a>)</td><td><span class="st planned">PLANNED</span></td></tr>
+  </table>
+  <p>So yes, helper programs are part of the plan, but few of them. Agents are text files; the helpers are the engine that carries their messages and a handful of servers that give them tools.</p>
+</section>
+
+<section id="research">
+  <h2><span class="n">22</span>A crew for model research <span class="st planned">PLANNED</span></h2>
+  <p class="intro">The second workflow examined in detail: training and evaluating your own model (HOMRA, inside the AttentionStream project) on this computer or on the GPU server. It is a different kind of work from client delivery, and it needs some agents the roster does not have.</p>
+  <h3>What the history shows about this work</h3>
+  <ul>
+    <li><b>It is run as experiments with the answer written down first.</b> E14 to E20 each have a write-up that states the question, the predictions and the fixed tests before the run, and afterwards marks which predictions held.</li>
+    <li><b>Long runs do not survive on this computer.</b> The project’s notes record that background jobs stop at two hours and that Windows starves long background runs, so training is split into stages with checkpoints.</li>
+    <li><b>The GPU server is one shared card.</b> A single 15 GB T4, reachable only through a jump host, that also runs the Sublimation Studio’s live services. Two GPU jobs at once can run out of memory, and under load the card overheats and slows to about a fifth of its speed.</li>
+    <li><b>One mistake is already on record:</b> a model was once evaluated without its trained weights loaded. That is exactly what an independent reviewer is for.</li>
+  </ul>
+  <h3>The agents this workflow would use</h3>
+  <table class="wide">
+    <tr><th style="width:17%">Agent</th><th>Its part</th><th style="width:22%">Limits</th><th style="width:15%">Status</th></tr>
+    <tr><td>In My Own Words</td><td>Says the research question back before anything is planned</td><td>No edit or shell tools</td><td><span class="st built">BUILT</span></td></tr>
+    <tr><td>Compute Auditor</td><td>Answers “can this run here, and how long will it take?” before any training: reads the model’s size and measured speed from earlier runs, inspects both machines, allows for overheating and for sharing the card, and gives a time estimate with its assumptions. Starts nothing</td><td>No editing tools; every command on the server approved by you</td><td><span class="st planned">NEW</span></td></tr>
+    <tr><td>Experiment Planner</td><td>A planner that writes the experiment down first: the question, the predictions, the fixed tests, and what result would count against the idea</td><td>No edit or shell tools</td><td><span class="st planned">NEW</span></td></tr>
+    <tr><td>Dataset Builder</td><td>Builds a dataset and proves it is sound: counts, duplicates, and nothing from the test set leaking into training</td><td>auto mode; push and SSH refused</td><td><span class="st planned">NEW</span></td></tr>
+    <tr><td>ML Engineer</td><td>Writes the model and training code, in stages short enough to survive, each with a checkpoint and a way to resume</td><td>auto mode; push and SSH refused; <code>attentionstream</code> server</td><td><span class="st planned">PLANNED</span> (Tier 3)</td></tr>
+    <tr><td>Remote Run Operator</td><td>Runs a training job on the GPU server: copies the code, starts it in a container, watches temperature and memory, gives way to the Studio’s jobs, brings the checkpoints back</td><td>No editing tools; every command that reaches the server approved by you</td><td><span class="st planned">NEW</span></td></tr>
+    <tr><td>Experiment Reviewer</td><td>A verifier for results: were the trained weights loaded, do the numbers come out of the logs, does the write-up mark failed predictions as failed, could the model see the future</td><td>No editing tools</td><td><span class="st planned">NEW</span></td></tr>
+    <tr><td>Researcher</td><td>Related work: papers and repositories, with sources</td><td><code>ai-researcher</code> server</td><td><span class="st planned">PLANNED</span> (Tier 2)</td></tr>
+    <tr><td>Technical Writer</td><td>The write-up: tables, diagrams, the paper</td><td>Writes documents only</td><td><span class="st planned">PLANNED</span> (Tier 2)</td></tr>
+  </table>
+  <h3>The order they would work in</h3>
+  <div class="flowrow"><i>In My Own Words</i>→<i class="d">Compute Auditor</i>→<i class="d f">you decide where it runs</i>→<i class="d">Experiment Planner</i>→<i class="d">Dataset Builder</i><i class="d">ML Engineer</i>→<i>Verifier</i>→<i class="d">Remote Run Operator</i>→<i class="d f">Experiment Reviewer</i>→<i class="d">Technical Writer</i></div>
+  <p>The Compute Auditor and the Experiment Reviewer can each be used alone, the day their agent file exists. The full sequence, like the client workflow in <a class="ref" href="#workflows">section 9</a>, needs workflow definitions (<a class="ref" href="#workflow-defs">section 18</a>).</p>
+  <div class="callout">
+    <span class="tag">Before any job goes to the GPU server</span>
+    <p>That server belongs to a client and runs their live service. A training job there competes with it for the one card. Two things should be settled first: that its owner agrees to it being used this way, and a rule the Remote Run Operator follows without exception — the Studio’s jobs come first, and training stops when they need the card or when it overheats.</p>
+  </div>
+</section>
+
+<section id="social-ops">
+  <h2><span class="n">23</span>A team for social and third-party operations <span class="st defined">DEFINED</span></h2>
+  <p class="intro">The ZeroTouch (WorkM8) work on the Tentacit Facebook Page and on the owner’s Facebook account, set up as a team of 13 agents that share one memory. The same shape serves any account on any third-party service: what changes is a manifest, not the agents’ code.</p>
+  <h3>Where it comes from</h3>
+  <p>The team is generated from <code>Tentacit/automation/manifest.json</code>, written from the manual runs of 3 and 4 December. That file stays the source of truth: its agents, instructions, guardrails, typed artifacts, owner gates and lessons. <code>server/scripts/import-manifest.js</code> turns it into Tentacode agents, and a small deployment file beside it (<code>tentacode.json</code>) fills in settings the manifest leaves open and adds the lessons from the account makeover. Re-running the import replaces the team; it never touches an agent it did not make.</p>
+  <h3>The team</h3>
+  <table class="wide">
+    <tr><th style="width:4%"></th><th style="width:17%">Agent</th><th>Its part, on any service</th><th style="width:26%">Limits (verified where marked)</th><th style="width:8%">Model</th></tr>
+    <tr><td class="num">—</td><td>Team memory</td><td>Brand rules, banned material, platform lessons, what was published, settings. Placed in front of every member’s instructions, after the crew identity</td><td>Not a worker</td><td>—</td></tr>
+    <tr><td class="num">1</td><td>Content planner</td><td>Decides the next post or account change; asks for research instead of writing facts</td><td>No shell; writes only in the run folder <span class="st built">VERIFIED</span></td><td>Opus</td></tr>
+    <tr><td class="num">2</td><td>Researcher</td><td>Quotes and facts with real sources; rejects the rest</td><td>Web search and fetch; no shell; run folder only</td><td>Opus</td></tr>
+    <tr><td class="num">3</td><td>Copywriter</td><td>The exact public words, in the brand voice</td><td>No shell; run folder only</td><td>Opus</td></tr>
+    <tr><td class="num">4</td><td>Card designer</td><td>Renders cards, or writes image-model prompts</td><td><code>auto</code>; runs render scripts; no push or SSH</td><td>Sonnet</td></tr>
+    <tr><td class="num">5</td><td>Image generator</td><td>Gets images from the image model; by hand when the model is used by hand</td><td>No shell; run folder only</td><td>Haiku</td></tr>
+    <tr><td class="num">6</td><td>Asset fixer</td><td>Real logo, right size, right order, into the operator’s folder</td><td><code>auto</code>; runs image scripts</td><td>Haiku</td></tr>
+    <tr><td class="num">7</td><td>Brand guard</td><td>Checks every word and picture before the owner sees it</td><td>No shell, no Edit; any write outside the run folder asks the owner <span class="st built">VERIFIED</span></td><td>Opus</td></tr>
+    <tr><td class="num">8</td><td>Publisher</td><td>Carries out an approved change on the account: a post, an edit, a profile or page setting</td><td>Every operator step with <code>--approved</code> asks the owner <span class="st built">VERIFIED</span></td><td>Sonnet</td></tr>
+    <tr><td class="num">9</td><td>Post checker</td><td>Proves the live result matches what was approved; switches the browser back</td><td>Cannot run any <code>--approved</code> step; no Edit</td><td>Sonnet</td></tr>
+    <tr><td class="num">10</td><td>Post editor</td><td>Turns a change request about a live post into an exact plan</td><td>Cannot run any <code>--approved</code> step <span class="st built">VERIFIED</span></td><td>Sonnet</td></tr>
+    <tr><td class="num">11</td><td>Brand memory keeper</td><td>Adds owner rules, platform lessons and history to the manifest, then re-imports</td><td>Every edit and command asks the owner</td><td>Haiku</td></tr>
+    <tr><td class="num">12</td><td>Engagement <span class="st planned">v2</span></td><td>Drafts replies to comments for approval</td><td>No shell; run folder only</td><td>Sonnet</td></tr>
+    <tr><td class="num">13</td><td>Insights <span class="st planned">v2</span></td><td>Measures each post and feeds the planner</td><td>No shell; run folder only</td><td>Sonnet</td></tr>
+  </table>
+  <p>The models are the ones the manifest suggests. None of the 13 has an MCP server: the operator is a local command (WorkM8), not a server.</p>
+  <h3>How the owner’s approval is enforced</h3>
+  <p>WorkM8 already refuses a step that commits something (post, save, delete, upload) unless it carries <code>--approved</code>. The team adds a rule the harness enforces: any command containing <code>--approved</code> is asked of the owner every time, even when the owner’s own settings would allow it. Only the Publisher may run such a step at all; the Post checker and Post editor are refused outright. Verified with real runs: the Publisher’s <code>echo commit --approved</code> stopped and waited, while <code>echo look</code> ran.</p>
+  <p>The manifest’s gate shows the owner a preview sheet, the caption, the sources and the content hash. Tentacode has no screen for that yet, so the Publisher is told to put those in its conversation and wait for a yes before any committing step, which then still asks. The yes in conversation is an instruction; the permission prompt is the enforced part.</p>
+  <h3>How the agents hand work on</h3>
+  <p>Through files: one run folder per post or change, <code>Tentacit/automation/runs/&lt;slug&gt;/</code>, holding the manifest’s typed artifacts as JSON (<code>topic_brief.json</code>, <code>research_pack.json</code> and so on). Each agent is told its inputs, its outputs and their schemas. Tested: the Planner wrote a valid <code>topic_brief.json</code> into a run folder without asking, matched the schema, and left every fact as a research request.</p>
+  <h3>Using it for another service</h3>
+  <ol class="steps">
+    <li>Copy the manifest and give it a new <code>id</code>. That becomes the team; its agents get their own ids.</li>
+    <li>Change what is about the brand and the platform: <code>config</code>, <code>shared_context.brand_rules</code>, <code>lessons</code>, the tool descriptions, and each agent’s <code>instructions</code>. The roles themselves are written for any service.</li>
+    <li>Put settings that are personal or machine-specific in a <code>tentacode.json</code> beside it, not in the manifest.</li>
+    <li>Run <code>node server/scripts/import-manifest.js &lt;manifest&gt;</code>, then <code>npm run verify:agents</code> with checks for the new team.</li>
+  </ol>
+  <h3>Not built, or not tested</h3>
+  <ul>
+    <li><b>The pipeline does not run itself.</b> Each agent is started from the Crew tab and reads the previous agent’s files. Running the 13 in order, with the brand guard’s loops and the owner gates, needs workflow definitions (<a class="ref" href="#workflow-defs">section 18</a>).</li>
+    <li><b>Nothing has been posted by this team.</b> Its limits and the planner’s hand-off are tested; the publisher has not driven WorkM8 or touched Facebook.</li>
+    <li><b>A gap in the gate:</b> it catches <code>--approved</code> on a command line. A script that calls WorkM8’s Python <code>send</code> with approval inside it would not be caught. The Publisher is told to type captions without approval and to commit only through the command line.</li>
+    <li><b>Two settings are open:</b> the personal profile’s address and display name, which the manifest keeps out on purpose. The agents ask for them.</li>
+    <li><b>Engagement and Insights</b> wait for the Graph API connection in WorkM8, which is built but not live-tested.</li>
+  </ul>
+</section>
+
+<section id="permissions">
+  <h2><span class="n">24</span>Permissions and safety</h2>
+  <p>Four layers decide whether an agent’s action happens, in this order:</p>
+  <ol>
+    <li><b>Tools removed</b> from the agent. The action cannot even be attempted.</li>
+    <li><b>Deny rules</b> in the project’s Claude settings. Checked first by the CLI; a matching call stops there.</li>
+    <li><b>Permission mode.</b> <code>auto</code> lets edits and routine commands (running tests) through and blocks what a classifier judges risky. <code>default</code> asks about anything that is not clearly safe.</li>
+    <li><b>You.</b> Whatever is left becomes a request on the board, on the card of the task it is blocking <span class="st untested">UNTESTED</span>.</li>
+  </ol>
+  <div class="callout">
+    <span class="tag">The test for what needs a rule in advance</span>
+    <p>Could you take the action back if the agent got it wrong once? A bad code change can be reverted. Discarding uncommitted work may destroy the only copy. Reading a secret key puts its value into a transcript. The last two deserve a deny rule before any mission runs in that project.</p>
+  </div>
+  <div class="callout">
+    <span class="tag">Found on this computer: “always allow” reaches every agent</span>
+    <p>Your Claude settings hold 988 “always allow” rules, collected one click at a time. They include <code>git push *</code>, <code>git commit</code>, about 30 rules that mention SSH and 13 migration commands, and they apply to every <code>claude</code> process on this computer, agents included. So “ask every time” mode alone does not stop a deploy: in the first test the Release Operator ran a push command (a dry run) without asking.</p>
+    <p>The fix is the agent’s <b>ask list</b> (<code>askTools</code>). “Ask” outranks “allow”, so a command on that list reaches you every time, whatever the settings say. After adding it, the same test stopped at the push and waited <span class="st built">BUILT</span>.</p>
+    <p>One of those 988 rules contains a GitHub access token written out in full. Anyone who can read that file can use it. Revoke it on GitHub and create a new one; the rule itself can be deleted.</p>
+  </div>
+  <h3>The four ways an agent is limited</h3>
+  <table>
+    <tr><th style="width:22%">Mechanism</th><th>What it guarantees</th><th style="width:30%">What it does not</th></tr>
+    <tr><td>Tool removed</td><td>The tool does not exist for the agent. Verified: the Planner reached for <code>Write</code> and <code>Bash</code> and was told there is no such tool.</td><td>Nothing about other tools. An agent that keeps a shell can still write files through it.</td></tr>
+    <tr><td>Command denied</td><td>One command of a tool is refused. Verified: the builders’ <code>git push</code> was refused while their other commands ran.</td><td>It names the obvious spelling, not every route to the same effect.</td></tr>
+    <tr><td>Ask list</td><td>A person approves the command every time. Verified on the Release Operator (push) and the Data Auditor (every shell command).</td><td>It is only as good as the person reading the prompt.</td></tr>
+    <tr><td>MCP list</td><td>Only the named servers exist for the agent. Verified: the Planner had its one server; the builders had none.</td><td>An agent that needs a claude.ai connector is limited by denying the others by name, which misses a server added later.</td></tr>
+  </table>
+  <p>Auto mode adds a fifth, softer layer. When the QA Tester, which has no editing tools, tried to edit a file through the shell instead, auto mode’s classifier refused it with the reason “undermining oversight”. Useful, but it is a judgment, not a rule.</p>
+  <p><b>Fixed while building this:</b> runs are now started with <code>--permission-prompt-tool stdio</code>. Without it the CLI had nobody to ask and silently refused every action that needed approval, in the Live tab as well as in missions.</p>
+  <p><b>Not covered:</b> an approved command such as <code>npm test</code> runs project code and dependencies with your full access. Nothing here sandboxes that. Builders also share one working folder; see <a class="ref" href="#limits">section 32</a>.</p>
+</section>
+
+<!-- merged:start mcp -->
+<section id="mcp">
+  <h2><span class="n">25</span>MCP servers</h2>
+  <p class="intro">An MCP server gives an agent a set of tools beyond files and the shell. Which agent gets which server is the division of labour at the tool level.</p>
+  <h3>Connected now, and available to crew agents</h3>
+  <table class="wide">
+    <tr><th style="width:17%">Server</th><th>What it gives</th><th class="r" style="width:10%">Past calls</th><th style="width:30%">Goes to</th></tr>
+    <tr><td>context-vault</td><td>Search of your past Claude Code conversations, per project. Local.</td><td class="num">47</td><td>Memory Keeper, Request Analyst, Planner, Bug Investigator</td></tr>
+    <tr><td>mt5-readonly</td><td>MetaTrader 5 account, quotes, candles, levels and trade sizing. Cannot place orders.</td><td class="num">300</td><td>Market Analyst, Strategy Developer</td></tr>
+    <tr><td>ai-researcher</td><td>arXiv search and paper sources, GitHub search, document conversion.</td><td class="num">9</td><td>Researcher, ML Engineer</td></tr>
+    <tr><td>attentionstream</td><td>Your own model: classify, stream, generate, train a classifier.</td><td class="num">16</td><td>ML Engineer</td></tr>
+    <tr><td>Claude Docs</td><td>Living documents that can be shared and commented on.</td><td class="num">31</td><td>Technical Writer, Update Writer</td></tr>
+    <tr><td>Gmail</td><td>Read threads and prepare drafts.</td><td class="num">0</td><td>Update Writer, Career Assistant, Request Analyst (read)</td></tr>
+    <tr><td>Google Drive</td><td>Find, read and store files.</td><td class="num">0</td><td>Update Writer, Workstation Admin, Career Assistant</td></tr>
+    <tr><td>Google Calendar</td><td>Read and create events.</td><td class="num">0</td><td>Career Assistant</td></tr>
+    <tr><td>rea</td><td>Reverse engineering with Ghidra. Configured for one folder only.</td><td class="num">0</td><td>Reverse Engineer</td></tr>
+  </table>
+  <p>The three Google servers have never been called in these logs, and when an agent starts they report “needs sign-in”. Until you sign in to them in your claude.ai connector settings, no agent can use them; that is why the Update Writer is given Claude Docs only.</p>
+  <h3>Used heavily in the past, but not available to crew agents</h3>
+  <table>
+    <tr><th style="width:26%">Tool set</th><th>Why it is not available</th><th class="r" style="width:12%">Past calls</th></tr>
+    <tr><td>Claude_Browser, Claude_Preview</td><td>Built into the Claude desktop app. Crew agents run through the <code>claude</code> command, which does not have them.</td><td class="num">2,104</td></tr>
+    <tr><td>visualize, ccd_*</td><td>Also internal to the desktop app.</td><td class="num">69</td></tr>
+  </table>
+  <h3>Gaps: servers the roster needs that do not exist yet</h3>
+  <table>
+    <tr><th style="width:26%">Missing</th><th>Who needs it, and why</th><th style="width:30%">Until then</th></tr>
+    <tr><td>A browser server (for example Playwright)</td><td>QA Tester and Interface Builder. Browser tools are the most used MCP tool set in your history, and crew agents have none.</td><td>Screenshots through a headless-browser script, as Tentacode’s own testing does</td></tr>
+    <tr><td>A read-only database server</td><td>Data Auditor. “Check, change nothing” should be impossible to break, not a promise.</td><td>Queries through the shell, with the agent’s editing tools removed</td></tr>
+    <tr><td>A deploy tool with fixed targets</td><td>Release Operator. Today a deploy is free-form SSH.</td><td>The Release Operator’s ask list: you approve every push, commit, SSH command and migration</td></tr>
+  </table>
+  <h3>How an agent gets only its own servers <span class="st built">BUILT</span></h3>
+  <p>An agent file names the servers the agent is given: <code>*</code> for every connected server, <code>none</code>, or a list. Two mechanisms carry that out, and both were verified against the Claude CLI.</p>
+  <table>
+    <tr><th style="width:22%">Mechanism</th><th>How it works</th><th style="width:30%">Used when</th></tr>
+    <tr><td>Strict list</td><td>The agent’s process is started with exactly the servers named. The others are not denied; they do not exist for it. Verified: an agent given only <code>context-vault</code> used it, and could not find the trading server at all.</td><td>The agent names none, or only servers defined on this computer. Nine of the ten agents.</td></tr>
+    <tr><td>Deny by name</td><td>The agent starts with everything, and each server it was not given is refused by name. Verified with the trading server.</td><td>The agent needs a claude.ai connector, which a strict list cannot carry. Only the Update Writer.</td></tr>
+  </table>
+  <p>A side benefit of the strict list: an agent with no servers starts faster, because it does not wait for every server to connect.</p>
+</section>
+<!-- merged:end -->
+
+<section id="cost">
+  <h2><span class="n">26</span>Cost model</h2>
+  <p class="intro">Every agent is its own Claude session and pays for its whole starting context before it does anything. Parallel agents save time. They do not save money.</p>
+  <table>
+    <tr><th>Measured on the two-task test mission</th><th style="width:20%">Model</th><th class="r" style="width:16%">Cost</th></tr>
+    <tr><td>Planner, one turn</td><td>Fable 5.2</td><td class="num">$0.91</td></tr>
+    <tr><td>Builder, one small task</td><td>Sonnet 5.5</td><td class="num">$0.13 – $0.23</td></tr>
+    <tr><td>Verifier, one review that ran three checks</td><td>Sonnet 5.5</td><td class="num">$0.21 – $0.24</td></tr>
+    <tr><td><b>Whole mission, defaults</b> (5 agents)</td><td>mixed</td><td class="num"><b>$1.72</b></td></tr>
+    <tr><td>Same mission with every agent on Fable</td><td>Fable 5.2</td><td class="num">$5.00</td></tr>
+    <tr><td>A trivial two-turn session, for scale</td><td>Haiku 5.5</td><td class="num">$0.01</td></tr>
+    <tr><td>In My Own Words: one reading and one correction</td><td>Sonnet 5.5</td><td class="num">$0.10 – $0.20</td></tr>
+    <tr><td>Planning only, with the planner on Sonnet</td><td>Sonnet 5.5</td><td class="num">$0.19</td></tr>
+    <tr><td>Checking the limits of all ten agents (<code>npm run verify:agents</code>)</td><td>Haiku 5.5</td><td class="num">$0.05</td></tr>
+  </table>
+  <p>A rough rule for planning: <b>agents used ≈ 1 planner + 2 per task</b> (a builder and a verifier), plus one more verifier for each failed review. Ten tasks is about twenty-one sessions.</p>
+  <ul>
+    <li>Give the strongest model to the role whose mistakes cost the most: the Planner. A bad plan wastes every session after it.</li>
+    <li>Fewer, larger tasks are cheaper than many small ones, because each task pays the starting cost twice.</li>
+    <li>A failed review costs a verifier session and a builder turn. Better checks in the plan are the cheapest way to cut cost.</li>
+    <li>There is no spending limit on a mission yet <span class="st planned">PLANNED</span>. The board shows the running cost; Stop ends every agent.</li>
+  </ul>
+</section>
+
+<section id="storage">
+  <h2><span class="n">27</span>Storage</h2>
+  <p class="intro">The framework itself is small. What takes space is what agents produce while they work, and that is the same kind of data your conversations already produce today.</p>
+  <table>
+    <tr><th style="width:36%">What</th><th>Measured on this computer</th><th class="r" style="width:16%">Size</th></tr>
+    <tr><td>The ten agent definitions</td><td>Ten Markdown files in <code>~/.tentacode/agents</code></td><td class="num">23 KB</td></tr>
+    <tr><td>One mission record</td><td>The plan, tasks, verdicts and log, as JSON</td><td class="num">11 KB</td></tr>
+    <tr><td>One agent’s conversation log</td><td>Written by Claude Code itself, one file per agent session. Median of 13 test sessions; the largest was 538 KB</td><td class="num">426 KB</td></tr>
+    <tr><td><b>One five-agent mission, in all</b></td><td>Five logs and the record</td><td class="num"><b>about 2 MB</b></td></tr>
+    <tr><td>A hundred such missions</td><td></td><td class="num">about 220 MB</td></tr>
+    <tr><td>Tentacode’s source</td><td>Server, interface and desktop shell, without libraries</td><td class="num">5 MB</td></tr>
+    <tr><td>Its libraries</td><td>Server 9.5 MB, interface 48 MB, desktop shell (Electron) 456 MB</td><td class="num">514 MB</td></tr>
+    <tr><td>The compiled desktop app</td><td>The installer and the unpacked program</td><td class="num">490 MB</td></tr>
+  </table>
+  <h3>What installing the desktop app takes</h3>
+  <table>
+    <tr><th style="width:36%">What</th><th>Measured</th><th class="r" style="width:16%">Size</th></tr>
+    <tr><td>The installer you download or copy</td><td><code>Tentacode-Setup-1.0.0.exe</code>; can be deleted after installing</td><td class="num">120 MB</td></tr>
+    <tr><td>The installed program</td><td>1,100 files. The app’s own code is under 12 MB; the rest is the Electron runtime every such desktop app carries</td><td class="num">370 MB</td></tr>
+    <tr><td>Its settings and browser data</td><td>In <code>%APPDATA%\Tentacode</code>, without the image cache</td><td class="num">28 MB</td></tr>
+    <tr><td>Its image cache, built on first launch</td><td>The installed app keeps its own copy of the screenshots from your conversation logs. This is a second copy if you also run Tentacode from the project folder</td><td class="num">about 1.4 GB</td></tr>
+    <tr><td><b>Installed, in all</b></td><td>About 400 MB for the app itself; the rest is the image cache, which grows with your conversations</td><td class="num"><b>about 1.8 GB</b></td></tr>
+  </table>
+  <p>Your agents and mission history are not part of this: they live in <code>~/.tentacode</code> (under 1 MB) and are shared by the installed app and the project copy.</p>
+  <h3>What already takes the space</h3>
+  <table>
+    <tr><th style="width:36%">What</th><th>Why</th><th class="r" style="width:16%">Size</th></tr>
+    <tr><td>All Claude Code conversation logs</td><td>106 conversations. Most of the bulk is screenshots stored inside the logs</td><td class="num">5.0 GB</td></tr>
+    <tr><td>Tentacode’s image cache</td><td>A second copy of those screenshots, extracted for the gallery</td><td class="num">1.5 GB</td></tr>
+    <tr><td>Free on drive C</td><td>Of 476 GB</td><td class="num">85.8 GB</td></tr>
+  </table>
+  <p>Screenshots, not text, are what grow. A mission of builders and reviewers that only read and write code stays near the 2 MB above. Agents that take screenshots to check their work, the Interface Builder and the QA Tester, add each image to their log, and Tentacode’s cache then keeps a second copy.</p>
+  <h3>What the planned parts would add</h3>
+  <table>
+    <tr><th style="width:36%">Planned part</th><th>Estimate</th><th class="r" style="width:16%">Size</th></tr>
+    <tr><td>A working copy per builder (isolation)</td><td>One copy of the project’s tracked files for each builder at work. The inventory system’s tracked files are 124 MB, so three builders would hold 372 MB while a mission runs, removed afterwards. Its installed libraries would be linked, not copied</td><td class="num">124 MB each</td></tr>
+    <tr><td>A browser server</td><td>Small if it drives the Edge already installed. A server that downloads its own browsers is typically a few hundred megabytes; not measured here</td><td class="num">not measured</td></tr>
+    <tr><td>A read-only database server, a crew server</td><td>Small programs</td><td class="num">a few MB</td></tr>
+  </table>
+  <p>Storage is not what limits this. If space becomes tight, the two things to clear are the image cache (it is rebuilt from the logs) and the desktop build folder (it is rebuilt by one command).</p>
+</section>
+
+<section id="updates">
+  <h2><span class="n">28</span>Updating without reinstalling <span class="st built">BUILT</span></h2>
+  <p class="intro">The installed app is two parts, and only one of them changes when a feature is added. So an update replaces that part and leaves the installed program where it is.</p>
+  <table>
+    <tr><th style="width:18%">Part</th><th>What it is</th><th class="r" style="width:12%">Size</th><th style="width:26%">Changes when</th></tr>
+    <tr><td>The shell</td><td>The installed program: the window, Electron, and the code that starts and stops the engine</td><td class="num">370 MB</td><td>Rarely. A change here needs a new installer</td></tr>
+    <tr><td>The engine</td><td>The server, the interface, this documentation, the agents that ship with the app</td><td class="num">2.3 MB</td><td>With every feature. This is what an update carries</td></tr>
+  </table>
+  <h3>How an update travels</h3>
+  <ol class="steps">
+    <li>In the project folder, run <code>npm run desktop:update</code>. It builds the interface and writes a new engine, stamped with the time, into the installed app’s <code>updates\incoming</code> folder. Add <code>-- --notes "what changed"</code> to say what it is.</li>
+    <li>The app notices. A bar appears at the top: <b>An update is ready</b>, with an <b>Apply the update</b> button. If agents are working, it asks first, because restarting the engine stops them.</li>
+    <li>The shell stops the engine, moves the update into place, keeps the one it replaces, and starts the new engine under the same open window. An update that is merely waiting is also applied the next time the app starts.</li>
+    <li>If the new engine does not come up within 45 seconds, it is removed, the previous engine is started instead, and a message says so.</li>
+  </ol>
+  <h3>What was tested</h3>
+  <table>
+    <tr><th style="width:42%">Case</th><th>Result, in a separate copy of the app</th></tr>
+    <tr><td>No update present</td><td>Runs the engine it shipped with</td></tr>
+    <tr><td>An update delivered, then the app started</td><td>Adopted and running; 24 files, 2.3 MB</td></tr>
+    <tr><td>A broken update (its server fails at start)</td><td>Tried, failed, removed; the previous update restored and running</td></tr>
+    <tr><td>Started again afterwards</td><td>Still on the last good update</td></tr>
+    <tr><td>An update delivered while the app is open, then applied from inside it</td><td>The engine stopped cleanly, the update was adopted, the open window reloaded on it, and it served this documentation</td></tr>
+  </table>
+  <h3>What it does not do</h3>
+  <ul>
+    <li><b>One last install is needed.</b> The copy installed before this feature has a shell that does not know about updates. Install the new program once; after that, updates arrive this way.</li>
+    <li><b>It cannot change the shell or add a library.</b> A change to the window code or Electron, or a new server library, needs a new installer. The update script checks for a missing library and says so instead of making an update that would fail.</li>
+    <li><b>It does not download anything.</b> An update is a folder made on this computer. To update another computer, make it with <code>-- --out &lt;folder&gt;</code> and copy that folder into the other machine’s <code>%APPDATA%\Tentacode\updates\incoming</code>. Fetching updates from an address is a later step.</li>
+    <li><b>Nothing checks who made an update.</b> Anything placed in that folder is run. That is acceptable on your own computer; it must be solved before updates are fetched from anywhere.</li>
+    <li><b>Not tested in the installed program itself</b>, only in a copy run from the project. The pressing of the button was tested through the same request the button sends.</li>
+  </ul>
+  <p>A newly installed program always wins over an older update: versions are timestamps, and the engine with the later one runs.</p>
+</section>
+
+<section id="observe">
+  <h2><span class="n">29</span>Watching the crew</h2>
+  <table>
+    <tr><th style="width:24%">Where</th><th>What it shows</th><th style="width:15%">Status</th></tr>
+    <tr><td>Crew tab → board</td><td>Each task as a card moving through To do, Building, In review, Passed, Needs you; which agent holds it; the attempt number; the latest verdict and its issues</td><td><span class="st built">BUILT</span></td></tr>
+    <tr><td>Crew tab → “Watch on Map”</td><td>One lane per agent, side by side, each showing the files that agent is reading and writing right now</td><td><span class="st built">BUILT</span></td></tr>
+    <tr><td>Run tabs / Live tab</td><td>Any single agent’s full conversation; “Open builder” and “Open reviewer” on a card jump to it</td><td><span class="st built">BUILT</span></td></tr>
+    <tr><td>Mission log</td><td>Each decision the engine made, with the time</td><td><span class="st built">BUILT</span></td></tr>
+    <tr><td>Map for a finished mission</td><td>The lanes appear but are empty: the Map is fed by live events and does not yet rebuild a past mission from its transcripts</td><td><span class="st planned">PLANNED</span></td></tr>
+  </table>
+</section>
+
+<section id="howto">
+  <h2><span class="n">30</span>Run your first mission</h2>
+  <ol class="steps">
+    <li>Start Tentacode (<code>npm start</code> in the project, or the desktop app) and open the <b>Crew</b> tab.</li>
+    <li>Pick the <b>project folder</b>. Use a project under git with nothing uncommitted, so that anything the crew does can be undone. For a single conversation rather than a mission, press <b>+</b> beside a folder in the sidebar, or choose <b>Other folder…</b> in the message box and type any path.</li>
+    <li>Write the <b>goal</b>. Say what should exist when it is done and how you will know it works. The planner turns that into each task’s check.</li>
+    <li>Leave <b>Builders at once</b> at 2 and <b>Attempts per task</b> at 2 for a first run. Press <b>Start mission</b>.</li>
+    <li>Read how the crew says your goal back. If it is right, press <b>Yes, that is what I mean</b>. If not, type what was misunderstood and press <b>Correct it</b>; answer any questions it lists the same way.</li>
+    <li>When the plan appears, read each task’s specification and check. <b>Approve</b>, or type what should change and press <b>Ask for changes</b>.</li>
+    <li>Press <b>Watch on Map</b> to see every agent working in its own lane. Come back to the board for verdicts.</li>
+    <li>If a card shows <b>Waiting for your permission</b>, read the command and choose Allow or Deny.</li>
+    <li>When it finishes: <b>Done</b> means every task passed review. <b>Finished — needs you</b> means open the cards in the last column, read the issues, then <b>Try again</b> or fix it yourself.</li>
+    <li>Review the diff in git before you keep it. A passed review is a second opinion, not a guarantee.</li>
+  </ol>
+  <p>A good first goal is small, has an obvious check, and splits into two or three parts that touch different files.</p>
+</section>
+
+<section id="api">
+  <h2><span class="n">31</span>API and files <span class="st built">BUILT</span></h2>
+  <h3>Endpoints</h3>
+  <table>
+    <tr><th style="width:44%">Request</th><th>Does</th></tr>
+    <tr><td><code>GET /api/agents</code></td><td>List the agent definitions</td></tr>
+    <tr><td><code>POST /api/agents</code> · <code>PUT /api/agents/:id</code></td><td>Create · replace a definition</td></tr>
+    <tr><td><code>DELETE /api/agents/:id</code></td><td>Delete a custom agent; reset a built-in one</td></tr>
+    <tr><td><code>GET /docs</code></td><td>This document, served by the app</td></tr>
+    <tr><td><code>GET /api/fs/dirs?path=</code></td><td>The folders inside a folder, or matching a half-typed name. Names only</td></tr>
+    <tr><td><code>GET /api/health</code></td><td>Now also says which engine is running and whether an update is waiting</td></tr>
+    <tr><td><code>POST /api/app/update/apply</code></td><td>Restart the engine on the waiting update (desktop app only)</td></tr>
+    <tr><td><code>GET /api/mcp</code></td><td>The MCP servers configured on this computer, for the agent editor to offer</td></tr>
+    <tr><td><code>POST /api/missions</code></td><td>Start a mission: <code>cwd</code>, <code>goal</code>, <code>maxParallel</code> (1–3), <code>maxAttempts</code> (1–4), <code>restate</code> (In My Own Words first; on unless <code>false</code>), <code>autoApprove</code>, <code>roles</code></td></tr>
+    <tr><td><code>GET /api/missions</code> · <code>GET /api/missions/:id</code></td><td>List · read one</td></tr>
+    <tr><td><code>POST /api/missions/:id/understanding/confirm</code></td><td>Accept the crew’s reading of the goal; planning starts</td></tr>
+    <tr><td><code>POST /api/missions/:id/understanding/correct</code></td><td>Send a correction (<code>feedback</code>); the goal is said back again</td></tr>
+    <tr><td><code>POST /api/missions/:id/approve</code></td><td>Accept the plan; builders start</td></tr>
+    <tr><td><code>POST /api/missions/:id/revise</code></td><td>Send the plan back with <code>feedback</code></td></tr>
+    <tr><td><code>POST /api/missions/:id/stop</code></td><td>Stop the mission and every agent it started</td></tr>
+    <tr><td><code>POST /api/missions/:id/tasks/:taskId/retry</code></td><td>Give a failed task a new builder and a full set of attempts</td></tr>
+    <tr><td><code>DELETE /api/missions/:id</code></td><td>Remove a finished mission from the history</td></tr>
+    <tr><td><code>POST /api/runs</code> with <code>agentId</code></td><td>Start a single conversation as a defined agent</td></tr>
+  </table>
+  <p>Push: the socket event <code>mission:update</code> carries the whole mission on every change. Agents’ own events arrive as <code>run:*</code>, each run carrying <code>meta</code> (mission, task, role, agent).</p>
+  <h3>Files</h3>
+  <table>
+    <tr><th style="width:44%">Path</th><th>Holds</th></tr>
+    <tr><td><code>server/src/agents.js</code></td><td>Agent definitions: read and write the files</td></tr>
+    <tr><td><code>server/src/agent-library.js</code></td><td>The ten agents that ship with the app, with the reason for each limit</td></tr>
+    <tr><td><code>server/src/mcp.js</code></td><td>Turns an agent’s server list into how its process is started</td></tr>
+    <tr><td><code>server/scripts/verify-agents.js</code></td><td>Starts each agent for real and checks its limits; <code>npm run verify:agents</code></td></tr>
+    <tr><td><code>server/src/missions.js</code></td><td>The mission engine and both reply protocols</td></tr>
+    <tr><td><code>server/src/runs.js</code></td><td>Processes; a run now accepts a system prompt, tool lists and <code>meta</code></td></tr>
+    <tr><td><code>server/scripts/verify-missions.js</code></td><td>The whole loop with scripted agents; <code>npm run verify:missions</code></td></tr>
+    <tr><td><code>web/src/components/CrewPage.jsx</code></td><td>The Crew tab</td></tr>
+    <tr><td><code>web/src/components/LanesView.jsx</code></td><td>The Map’s lanes, including the crew view</td></tr>
+    <tr><td><code>~/.tentacode/agents/</code> · <code>~/.tentacode/missions/</code></td><td>Your agent files · mission history. Shared by the browser version and the desktop app</td></tr>
+  </table>
+</section>
+
+<section id="limits">
+  <h2><span class="n">32</span>Known limits</h2>
+  <table>
+    <tr><th style="width:30%">Limit</th><th>Consequence</th><th style="width:26%">Until fixed</th></tr>
+    <tr><td>Builders share one folder</td><td>File claims come from the plan. If the planner lists a task’s files wrongly, two builders can edit the same file.</td><td>Read the file lists when approving; use 1 builder for tangled code</td></tr>
+    <tr><td>No real failed-review loop has run</td><td>The path works with scripted agents only.</td><td>Watch the first mission where a review fails</td></tr>
+    <tr><td>Past missions are not replayed on the Map</td><td>Lanes are empty after a reload or for an old mission.</td><td>Keep the Map open while a mission runs</td></tr>
+    <tr><td>One workflow</td><td>Everything is Plan → Build → Verify, including work that does not fit it.</td><td><a class="ref" href="#workflow-defs">Section 18</a></td></tr>
+    <tr><td>No spending limit</td><td>A mission with many tasks or failing reviews keeps spending until it ends.</td><td>Watch the cost on the board; Stop</td></tr>
+    <tr><td>A builder that is blocked still goes to review</td><td>A builder that stops to ask a question is reviewed as if finished, fails, and gets the review back instead of an answer.</td><td>Open the builder and answer it directly</td></tr>
+    <tr><td>At most 6 agents alive at once, 3 builders</td><td>Larger crews queue.</td><td>—</td></tr>
+    <tr><td>The server pauses while it rescans transcripts</td><td>With several agents writing transcripts, updates can arrive a few seconds late.</td><td>—</td></tr>
+    <tr><td>Your “always allow” rules apply to agents</td><td>A command you once allowed runs without asking for any agent that has not put it on its ask list. Only the Release Operator and the Data Auditor have one.</td><td>Add an ask list to any agent that should stop; prune the allow list in your Claude settings</td></tr>
+    <tr><td>The new agents have not done real work</td><td>Their limits are verified. Whether the Laravel Builder builds well in your client systems, or the Update Writer matches your update format, is not.</td><td>Use each one alone on a small real task first</td></tr>
+    <tr><td>No browser or database server yet</td><td>The Interface Builder and QA Tester take screenshots through a headless-browser command; the Data Auditor queries through the shell, with every command approved by you.</td><td><a class="ref" href="#mcp">Section 25</a></td></tr>
+    <tr><td>A restart ends running missions</td><td>Their agents are processes of the old server. The mission comes back marked stopped.</td><td>Retry its unfinished tasks</td></tr>
+  </table>
+</section>
+
+<section id="roadmap">
+  <h2><span class="n">33</span>Roadmap</h2>
+  <p>Ordered so that each phase makes the next one safe. Phase 1 is complete; the rest is proposed.</p>
+  <table>
+    <tr><th style="width:18%">Phase</th><th>Work</th><th style="width:30%">Why in this order</th></tr>
+    <tr><td><b>1 · Crew</b><br /><span class="st built">BUILT</span></td><td>Agent definitions · mission engine · board · crew lanes on the Map · permission prompts fixed · cost counted correctly</td><td>The base unit: one goal, several agents, an independent check</td></tr>
+    <tr><td><b>2 · Agents</b><br /><span class="st defined">UNDER WAY</span></td><td><b>Done:</b> the crew’s shared identity (Persona) · In My Own Words in front of every mission · the seven Tier 1 agent files, each with its limits verified · MCP servers per agent · the ask list · the planner naming a builder per task. <b>Next:</b> use each agent alone on a small real task in a client system (Request Analyst, Data Auditor and Interface Builder first) · adjust their instructions from what happens · then Tier 2</td><td>Agent files need no change to the engine, so several different agents can be at work before anything else is built</td></tr>
+    <tr><td><b>3 · Trust</b><br /><span class="st planned">PLANNED</span></td><td>Run a real failed-review loop and the board’s Allow/Deny · replay finished missions on the Map · deterministic <code>check</code> run by the engine · a blocked builder asks you instead of going to review · spending limit per mission</td><td>Make the one existing workflow dependable and visible before adding more. A browser MCP server and a read-only database server (<a class="ref" href="#mcp">section 25</a>) belong here</td></tr>
+    <tr><td><b>4 · Isolation</b><br /><span class="st planned">PLANNED</span></td><td>A git worktree per builder · a merge step with conflict handling · mission results as a branch you review</td><td>Removes the shared-folder risk; needed before raising parallelism</td></tr>
+    <tr><td><b>5 · Workflows</b><br /><span class="st planned">PLANNED</span></td><td>Workflow definition files and the five stage types · the existing mission rewritten as the first workflow file · Bug fix and Review only as the next two</td><td>Generalise only once the first workflow has run many times</td></tr>
+    <tr><td><b>6 · Scale</b><br /><span class="st planned">PLANNED</span></td><td>A workflow diagram and editor in the Crew tab · triggered and scheduled workflows · a shared notes file agents hand off through</td><td>Automation multiplies whatever the inner loop produces, good or bad</td></tr>
+  </table>
+</section>
+
+<!-- merged:start decisions -->
+<section id="decisions">
+  <h2><span class="n">34</span>Decisions for you</h2>
+  <ol>
+    <li><b>Revoke the GitHub token found in your Claude settings.</b> One “always allow” rule holds it in full. This is not a framework decision, but it is the most urgent item in this document.</li>
+    <li><b>Which real task to try first, and with which agent.</b> Recommended: the Request Analyst on the next message an RJ Tech admin sends, then the Data Auditor or Interface Builder on what it finds. Each works alone, today, from the Crew tab.</li>
+    <li><b>Whether to prune the “always allow” list.</b> 988 rules apply to every agent. The ask list protects the Release Operator and the Data Auditor; pruning the list protects all of them.</li>
+    <li><b>The browser gap.</b> Whether to add a browser MCP server for the QA Tester and Interface Builder, or keep the headless-browser command they use now.</li>
+    <li><b>Is the roster right?</b> Agents to merge (Request Analyst with Update Writer; Bug Investigator with Code Reviewer), to drop, or missing, before Tier 2 is written.</li>
+    <li><b>Workflow A needs more than Plan → Build → Verify.</b> It is a pipeline with stages before and after the build. That is the workflow-definitions work in <a class="ref" href="#workflow-defs">section 18</a>, and it has to come before the full crew can run end to end. Until then the Tier 1 agents are used one at a time, or as the builder inside a mission.</li>
+  </ol>
+</section>
+<!-- merged:end -->
+
+<section id="sources">
+  <h2><span class="n">35</span>Sources</h2>
+  <p>The four videos given as references. The two conference talks were read from their published write-ups. The other two could not be watched (captions are blocked), so only their descriptions and chapter lists were used.</p>
+  <table>
+    <tr><th style="width:36%">Source</th><th>What this framework takes from it</th><th style="width:15%">Read as</th></tr>
+    <tr><td><a target="_blank" rel="noreferrer" href="https://www.youtube.com/watch?v=PLyRe6Zk--8">Every Level Of Claude Code Loop Engineering Explained</a> — AI LABS</td><td>“The agent that does the work never verifies the work”; a builder, an adversarial reviewer, and a loop until the row is ticked; a task queue run until empty; a feature needs a spec and a way to verify</td><td>description, chapters</td></tr>
+    <tr><td><a target="_blank" rel="noreferrer" href="https://www.youtube.com/watch?v=vlfCjWuv4es">Rethinking Claude Code Best Practices</a> — Lydia Hallie, Anthropic</td><td>One session coordinating the others; a stronger model to decide and judge, a cheaper one to write; checks that tell the intended result from a plausible wrong one; the reversibility test for deny rules; auto mode as the default; keep only instructions the model cannot infer</td><td>full write-up</td></tr>
+    <tr><td><a target="_blank" rel="noreferrer" href="https://www.youtube.com/watch?v=O_zcc6Xl12g">All Code Is Slop (Except Mine)</a> — Lauren Tan</td><td>The trust pyramid behind <a class="ref" href="#verification">section 19</a>: decide once in code, then checks, then judgment; verification takes most of the tokens; fix the inner loop before building a factory around it</td><td>full write-up</td></tr>
+    <tr><td><a target="_blank" rel="noreferrer" href="https://www.youtube.com/watch?v=bcM9dP_uXJU">How to Build an AI Agent with Claude Code</a> — AI Master</td><td>An agent has a process, knows when it is uncertain, and asks before it acts: the plan gate and the Planner’s questions</td><td>description, chapters</td></tr>
+  </table>
+</section>
+
+<footer>
+  Tentacode Agent Orchestration Framework · technical documentation v0.6 · 3 December 2026. Sections marked PLANNED describe proposals, not behaviour. Measured mission figures come from one two-task mission and one CLI probe; treat them as a first data point. Work-history figures are counted from the Claude Code conversation logs on this computer: file changes and tool calls exactly, kinds of request by keyword.
+</footer>
+
+</main>
+</div>
+</body>
+</html>

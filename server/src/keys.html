@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Keys · Tentacode</title>
+    <style>
+      :root {
+        --bg: #0b0b0c;
+        --raised: #141416;
+        --line: #26262a;
+        --line-strong: #4a4a52;
+        --ink: #f2f2f3;
+        --dim: #a9a9b2;
+        --faint: #6f6f7a;
+        --mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.55 system-ui, 'Segoe UI', sans-serif; }
+      main { max-width: 700px; margin: 0 auto; padding: 36px 20px 60px; }
+      h1 { font-size: 22px; margin: 0 0 4px; }
+      h2 { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); font-weight: 500; margin: 30px 0 10px; }
+      h3 { font-size: 13px; margin: 18px 0 6px; font-weight: 600; }
+      p { margin: 0 0 10px; color: var(--dim); }
+      .card { background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+      .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      label { display: block; font: 12px var(--mono); color: var(--dim); margin: 12px 0 5px; }
+      input, select { background: var(--bg); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 6px; padding: 9px 10px; font: 13px var(--mono); min-width: 0; }
+      input:focus, select:focus, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+      .grow { flex: 1 1 240px; }
+      input.num { width: 110px; }
+      button { background: var(--ink); color: var(--bg); border: 0; border-radius: 6px; padding: 9px 14px; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+      button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line-strong); font-weight: 500; }
+      button:disabled { opacity: 0.5; cursor: default; }
+      .state { font: 12px var(--mono); padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--dim); }
+      .state.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+      .note { font: 12px/1.5 var(--mono); color: var(--faint); margin-top: 8px; }
+      .msg { margin-top: 12px; padding: 9px 11px; border-radius: 6px; border: 1px solid var(--line-strong); font: 12.5px/1.5 var(--mono); white-space: pre-wrap; }
+      .msg.bad { border-style: dashed; }
+      .msg:empty { display: none; }
+      .now { font: 12.5px var(--mono); color: var(--dim); margin-top: 10px; }
+      .now b { color: var(--ink); font-weight: 500; }
+      code { font: 12.5px var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+      .steps { margin: 6px 0 12px; padding-left: 20px; color: var(--dim); }
+      .steps li { margin: 4px 0; }
+      .out { margin: 12px 0 0; padding: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; font: 12px/1.5 var(--mono); white-space: pre-wrap; max-height: 260px; overflow: auto; }
+      .out:empty { display: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Keys</h1>
+      <p>Who writes the code for a crew, and the keys they need. A key is kept in a file on this computer and is sent only to the service it belongs to. The crews themselves, and the model of each member, are on the <a href="/crews" style="color: inherit">Crews page</a>.</p>
+
+      <h2>1. Who writes the code</h2>
+      <div class="card">
+        <div class="row">
+          <select id="coder" class="grow" aria-label="Who writes the code">
+            <option value="deepseek">DeepSeek V4.1 flash, through the DeepSeek API (a key, below)</option>
+            <option value="agy">Gemini, through your Google AI Pro subscription (the Antigravity CLI, below)</option>
+          </select>
+          <button id="savecoder" class="ghost" type="button">Save</button>
+        </div>
+        <p class="note">The lead (Opus, on your Claude subscription) writes the tests; these coders write the code that has to pass them. Applies to conversations started after you save.</p>
+        <div id="codermsg" class="msg" role="status"></div>
+      </div>
+
+      <h2>DeepSeek V4.1 flash (API key)</h2>
+      <div class="card" id="deepseek"></div>
+
+      <h2>Gemini through Google AI Pro (Antigravity CLI)</h2>
+      <div class="card">
+        <div class="row">
+          <span id="agystate" class="state">checking</span>
+          <span id="agypath" class="note" style="margin: 0"></span>
+        </div>
+        <p style="margin-top: 10px">This uses Google's own command-line program, <code>agy</code>, signed in with your Google account. No key is stored here: Tentacode only starts the program and reads what it prints. It runs with a settings folder of Tentacode's own, so it does not wait for the MCP servers of your Antigravity app (that wait was 30 to 60 seconds per request) and these requests stay out of your Antigravity history.</p>
+        <ol class="steps">
+          <li>Install it, in a terminal: <code>winget install Google.AntigravityCLI</code></li>
+          <li>Run <code>agy</code> once in a terminal and sign in with the Google account that has AI Pro.</li>
+          <li>Press Check here: it shows the models and the quota your account has.</li>
+        </ol>
+        <div class="row">
+          <button id="agycheck" type="button">Check</button>
+          <button id="agytest" class="ghost" type="button">Test</button>
+        </div>
+        <pre id="agyout" class="out"></pre>
+        <h3>Model and effort</h3>
+        <div class="row">
+          <input id="agymodel" class="grow" spellcheck="false" placeholder="a model id from the Check list; empty = the program's default" />
+          <select id="agyeffort" aria-label="Effort">
+            <option value="">default effort</option>
+            <option value="low">low</option>
+            <option value="medium">medium</option>
+            <option value="high">high</option>
+            <option value="xhigh">xhigh</option>
+          </select>
+          <button id="agysave" class="ghost" type="button">Save</button>
+        </div>
+        <p class="note">The program reports the tokens of each request, so the Audit shows them; a subscription has no price per token, so their cost shows as 0. Running this program as it is, signed in by you, is reported to be within Google's terms, and using its sign-in anywhere else is not: read the Antigravity terms yourself before relying on it.</p>
+        <div id="agymsg" class="msg" role="status"></div>
+      </div>
+
+      <h2>2. When the coders cannot be reached</h2>
+      <div class="card">
+        <label for="fallback" style="margin-top: 0">Who writes the code then</label>
+        <div class="row">
+          <select id="fallback" class="grow">
+            <option value="haiku">Haiku 5.5 coders (Claude)</option>
+            <option value="gemini">Gemini 3.5 Flash Lite, then Haiku 5.5 coders</option>
+            <option value="gemini-only">Gemini 3.5 Flash Lite only (no Claude coders)</option>
+          </select>
+          <button id="savefallback" class="ghost" type="button">Save</button>
+        </div>
+        <p class="note">Whoever writes it, the code has to pass the lead's locked tests. A weaker coder shows as more failed attempts and held steps, not as code that skipped a test. Applies to conversations started after you save.</p>
+        <div id="fallbackmsg" class="msg" role="status"></div>
+      </div>
+
+      <h2>3. Gemini 3.5 Flash Lite (only if chosen above)</h2>
+      <div class="card" id="gemini"></div>
+    </main>
+
+    <template id="service">
+      <div class="row">
+        <span class="state" data-el="state">checking</span>
+        <span class="note" style="margin: 0" data-el="tail"></span>
+      </div>
+      <label>Paste the key</label>
+      <div class="row">
+        <input class="grow" type="password" autocomplete="off" spellcheck="false" data-el="key" />
+        <button class="ghost" type="button" data-el="show">Show</button>
+        <button type="button" data-el="save">Save and check</button>
+      </div>
+      <p class="note">After saving, the box is emptied: the key is never shown again, only its last four characters.</p>
+      <div class="msg" role="status" data-el="keymsg"></div>
+
+      <h3>Model</h3>
+      <div class="row">
+        <select class="grow" aria-label="Model" data-el="model"></select>
+        <button class="ghost" type="button" data-el="usemodel">Use this model</button>
+        <button type="button" data-el="test">Test</button>
+      </div>
+      <p class="note">The list is what your key can use, as the service reports it.</p>
+      <div class="msg" role="status" data-el="testmsg"></div>
+
+      <h3>Cost, for the Audit (optional)</h3>
+      <div class="row">
+        <div><label>Input, $ per 1M tokens</label><input class="num" inputmode="decimal" data-el="pin" /></div>
+        <div><label>Output, $ per 1M tokens</label><input class="num" inputmode="decimal" data-el="pout" /></div>
+        <div style="align-self: flex-end"><button class="ghost" type="button" data-el="saveprice">Save prices</button></div>
+      </div>
+      <p class="note" data-el="pricenote"></p>
+      <div class="msg" role="status" data-el="pricemsg"></div>
+
+      <div class="now" data-el="now"></div>
+      <div class="row" style="margin-top: 12px">
+        <button class="ghost" type="button" data-el="remove" disabled>Remove the key</button>
+      </div>
+    </template>
+
+    <script>
+      const call = async (path, method, body) => {
+        const res = await fetch('/api/keys' + path, { method: method || 'GET', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || res.status + ' ' + res.statusText);
+        return data;
+      };
+      const say = (el, text, bad) => { el.textContent = text || ''; el.classList.toggle('bad', Boolean(bad)); };
+      const NOTES = {
+        deepseek: 'Filled in from your guide: $0.15 in, $0.60 out, and double on weekdays 01:00-04:00 and 06:00-10:00 UTC. Saving your own prices here replaces that with one flat price.',
+        gemini: 'Tentacode does not know what Google charges you. Left empty, the Audit shows these tokens without a cost.',
+      };
+      const cards = {};
+
+      function card(id) {
+        const root = document.getElementById(id);
+        root.appendChild(document.getElementById('service').content.cloneNode(true));
+        const el = {};
+        root.querySelectorAll('[data-el]').forEach((n) => (el[n.dataset.el] = n));
+        el.key.placeholder = id === 'deepseek' ? 'sk-...' : 'AIza...';
+        el.pricenote.textContent = NOTES[id];
+        const c = { el, models: [] };
+        const fill = (current) => {
+          const list = !current || c.models.includes(current) ? c.models : [current].concat(c.models);
+          el.model.innerHTML = '';
+          for (const m of list) { const o = document.createElement('option'); o.value = m; o.textContent = m; o.selected = m === current; el.model.appendChild(o); }
+        };
+        c.show = (d) => {
+          el.state.textContent = d.set ? 'key saved' : 'no key';
+          el.state.classList.toggle('on', Boolean(d.set));
+          el.tail.textContent = d.set ? 'ends in ' + d.tail + (d.savedAt ? ', saved ' + new Date(d.savedAt).toLocaleString() : '') : '';
+          el.remove.disabled = !d.set;
+          el.pin.value = d.price && d.price.in != null ? d.price.in : '';
+          el.pout.value = d.price && d.price.out != null ? d.price.out : '';
+          el.now.innerHTML = '';
+          el.now.append('Now: ');
+          const b = document.createElement('b');
+          b.textContent = d.usable ? d.model + ' at ' + d.url : 'cannot be used yet (' + d.why + ')';
+          el.now.append(b);
+          fill(d.model);
+        };
+        el.show.onclick = () => { el.key.type = el.key.type === 'password' ? 'text' : 'password'; el.show.textContent = el.key.type === 'password' ? 'Show' : 'Hide'; };
+        el.save.onclick = async () => {
+          const key = el.key.value.trim();
+          if (!key) return say(el.keymsg, 'Paste the key first.', true);
+          el.save.disabled = true; say(el.keymsg, 'Saving, and asking which models this key can use...');
+          try {
+            const d = await call('/' + id, 'POST', { key });
+            el.key.value = ''; el.key.type = 'password'; el.show.textContent = 'Show';
+            c.models = d.models || [];
+            render(d);
+            const me = d.services[id];
+            say(el.keymsg, d.warning ? 'The key is saved, but: ' + d.warning : 'Key saved. It can use ' + c.models.length + ' model(s); the coders will use ' + me.model + '. Press Test to try it.', Boolean(d.warning));
+          } catch (e) { say(el.keymsg, e.message, true); }
+          el.save.disabled = false;
+        };
+        el.remove.onclick = async () => {
+          if (!confirm('Remove this key from this computer?')) return;
+          try { c.models = []; render(await call('/' + id, 'DELETE')); say(el.keymsg, 'Key removed.'); } catch (e) { say(el.keymsg, e.message, true); }
+        };
+        el.usemodel.onclick = async () => {
+          if (!el.model.value) return say(el.testmsg, 'There is no model to choose yet: save a key first.', true);
+          try { render(await call('/' + id + '/settings', 'POST', { model: el.model.value })); say(el.testmsg, 'Saved: requests to this service use ' + el.model.value + '. Whether the coders are this service is set under "Who writes the code", at the top.'); } catch (e) { say(el.testmsg, e.message, true); }
+        };
+        el.test.onclick = async () => {
+          el.test.disabled = true; say(el.testmsg, 'Asking the model for one word...');
+          try { const r = await call('/' + id + '/test', 'POST'); say(el.testmsg, 'It works: ' + r.model + ' answered "' + r.reply.trim() + '" in ' + (r.ms / 1000).toFixed(1) + ' s.'); } catch (e) { say(el.testmsg, 'It did not work: ' + e.message, true); }
+          el.test.disabled = false;
+        };
+        el.saveprice.onclick = async () => {
+          const pin = el.pin.value.trim(); const pout = el.pout.value.trim();
+          try { render(await call('/' + id + '/settings', 'POST', { price: pin === '' && pout === '' ? null : { in: pin, out: pout } })); say(el.pricemsg, pin === '' && pout === '' ? 'Prices cleared: the Audit shows tokens only.' : 'Saved.'); } catch (e) { say(el.pricemsg, e.message, true); }
+        };
+        return c;
+      }
+      const $ = (id) => document.getElementById(id);
+      function render(d) {
+        for (const id of Object.keys(cards)) cards[id].show(d.services[id]);
+        $('fallback').value = d.fallback;
+        $('coder').value = d.coder;
+        const a = d.agy;
+        $('agystate').textContent = a.installed ? 'program installed' : 'not installed';
+        $('agystate').classList.toggle('on', Boolean(a.installed));
+        $('agypath').textContent = a.installed ? a.path : 'the program "' + a.program + '" was not found on this computer';
+        if (document.activeElement !== $('agymodel')) $('agymodel').value = a.model;
+        $('agyeffort').value = a.effort;
+      }
+      $('savecoder').onclick = async () => {
+        try {
+          const d = await call('/coder', 'POST', { coder: $('coder').value });
+          render(d);
+          const bad = d.coder === 'agy' ? !d.agy.usable : !d.services.deepseek.usable;
+          say($('codermsg'), bad ? 'Saved, but that coder cannot work yet: ' + (d.coder === 'agy' ? d.agy.why : d.services.deepseek.why) + '.' : 'Saved.', bad);
+        } catch (e) { say($('codermsg'), e.message, true); }
+      };
+      $('agycheck').onclick = async () => {
+        $('agycheck').disabled = true; say($('agymsg'), 'Asking the program for its version, models and quota...');
+        try {
+          const d = await call('/agy/check', 'POST');
+          render(d);
+          const c = d.check;
+          $('agyout').textContent = 'VERSION\n' + c.version.text + '\n\nMODELS\n' + c.models.text + '\n\nUSAGE\n' + c.usage.text;
+          say($('agymsg'), c.models.ok ? 'The program answers. Copy a model id from the list into the box below if you want a particular one.' : 'The program is installed but did not list its models: it is probably not signed in yet. Run agy once in a terminal and sign in.', !c.models.ok);
+        } catch (e) { say($('agymsg'), e.message, true); }
+        $('agycheck').disabled = false;
+      };
+      $('agysave').onclick = async () => {
+        try { render(await call('/agy/settings', 'POST', { model: $('agymodel').value.trim(), effort: $('agyeffort').value })); say($('agymsg'), 'Saved.'); } catch (e) { say($('agymsg'), e.message, true); }
+      };
+      $('agytest').onclick = async () => {
+        $('agytest').disabled = true; say($('agymsg'), 'Asking for one word through the program (a few seconds)...');
+        try { const r = await call('/agy/test', 'POST'); say($('agymsg'), 'It works: ' + r.model + ', effort ' + r.effort + ', answered "' + r.reply + '" in ' + (r.ms / 1000).toFixed(1) + ' s.'); } catch (e) { say($('agymsg'), 'It did not work: ' + e.message, true); }
+        $('agytest').disabled = false;
+      };
+      document.getElementById('savefallback').onclick = async () => {
+        const msg = document.getElementById('fallbackmsg');
+        try {
+          const d = await call('/fallback', 'POST', { fallback: document.getElementById('fallback').value });
+          render(d);
+          const needs = d.fallback !== 'haiku' && !d.services.gemini.usable;
+          say(msg, needs ? 'Saved. Gemini is not ready yet: paste its key below, or it is skipped.' : 'Saved.', needs);
+        } catch (e) { say(msg, e.message, true); }
+      };
+      (async () => {
+        for (const id of ['deepseek', 'gemini']) cards[id] = card(id);
+        const d = await call('');
+        for (const id of Object.keys(cards)) if (d.services[id].set) { try { cards[id].models = (await call('/' + id + '/models')).models; } catch (e) { say(cards[id].el.keymsg, e.message, true); } }
+        render(d);
+      })().catch((e) => say(cards.deepseek ? cards.deepseek.el.keymsg : document.getElementById('fallbackmsg'), e.message, true));
+    </script>
+  </body>
+</html>

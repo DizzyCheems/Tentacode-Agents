@@ -1,0 +1,27 @@
+{
+  "name": "tentacode",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tentacode — local viewer for images and conversations from Claude Code sessions",
+  "scripts": {
+    "setup": "npm install --prefix server && npm install --prefix web && npm install --prefix desktop",
+    "dev": "concurrently -n server,web -c cyan,magenta \"npm:dev:server\" \"npm:dev:web\"",
+    "dev:server": "npm run dev --prefix server",
+    "dev:web": "npm run dev --prefix web",
+    "build": "npm run build --prefix web",
+    "start": "npm run start --prefix server",
+    "scan": "npm run scan --prefix server",
+    "verify": "npm run verify --prefix server",
+    "verify:ui": "npm run verify:ui --prefix server",
+    "verify:run": "npm run verify:run --prefix server",
+    "probe:modes": "npm run probe:modes --prefix server",
+    "desktop": "npm run build --prefix web && npm start --prefix desktop",
+    "desktop:dist": "npm run dist --prefix desktop",
+    "verify:missions": "npm run verify:missions --prefix server",
+    "verify:agents": "npm run verify:agents --prefix server --",
+    "desktop:update": "npm run update --prefix desktop --"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

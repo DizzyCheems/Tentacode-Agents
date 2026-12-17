@@ -1,0 +1,8 @@
+server/src/loop-mcp.js (the crew's Scheduler, an MCP server over stdio) has grown to 1,337 lines. Split it into modules without changing anything it does.
+
+- Keep server/src/loop-mcp.js as the entry. It is started as `node server/src/loop-mcp.js`, and it is also loaded with `require` by other code and by tests. Loaded with `require` it must export exactly the names it exports today, with the same behaviour, and it must not start reading stdin.
+- Put the parts in new files under server/src/loop/ (for example: the state and its file, the plan and its steps, running the checks, the coder pool with dispatch and next_batch, the diff, the tool list with the MCP protocol). At least four files there. No file of the split, loop-mcp.js included, may be longer than 450 lines.
+- Behaviour stays identical: every tool's name, description and schema character for character; the text of every answer; the environment variables, read as they are now when the process starts; the files it writes beside the loop file.
+- Move the code as it is, with its comments. Do not rewrite logic, rename functions or improve anything on the way. Mind the state the parts share (the loop file path, the project folder, the pool's `native` object, the locks on running commands): each must exist exactly once, whichever file asks for it.
+- Change nothing outside server/src/loop-mcp.js and server/src/loop/. The other files (deep-agent.js, deep-coder.js, code-map.js, worker-mcp.js and so on) keep requiring `./loop-mcp` or being required by it, as they are.
+- There is no test suite in this folder. As the check use at least `node --check` on every file of the split, and a command that loads server/src/loop-mcp.js with `require` and prints its exports.

@@ -1,0 +1,35 @@
+Build a spreadsheet formula engine as a Node.js library in this empty folder. Node 20 or later, CommonJS, no dependencies at all.
+
+THE API. `src/index.js` exports `createSheet(saved)`. `saved` is optional: the object an earlier sheet's `toJSON()` returned. A sheet has:
+- `set(ref, input)`: `ref` is a cell such as "A1" or "AB12" (letters in either case). `input` is a number, a boolean or a string. A string that starts with "=" is a formula. A string that reads as a number ("12.5") is stored as that number. Any other string is text. "" or null empties the cell.
+- `get(ref)`: the cell's value: a number, a string, a boolean, `null` for an empty cell, or an error, which is an object like `{ error: "#DIV/0!" }`.
+- `input(ref)`: what the cell holds: the formula text with its "=", or the plain value; `null` when empty. After rows are inserted or deleted it is the adjusted formula.
+- `onChange(fn)`: after every `set`, `fn` is called once with an array of the refs (upper case) of the cells whose value changed because of it: a cell always after the cells it depends on. A cell whose value came out the same is not in the list. If nothing changed, `fn` is not called.
+- `stats()`: `{ evaluations: n }`, the number of formula evaluations done since the sheet was made.
+- `insertRow(n)`: puts an empty row before row n (rows count from 1). Cells in row n and below move down one row, and every formula's references follow them. A range grows when the new row falls inside it: "=SUM(A1:A3)" becomes "=SUM(A1:A4)" after insertRow(2).
+- `deleteRow(n)`: removes row n. Cells below move up and references follow. A reference to a cell of the removed row becomes `#REF!` in the formula text ("=A2+1" becomes "=#REF!+1") and that formula's value is `{ error: "#REF!" }`. A range loses the removed row ("=SUM(A1:A4)" becomes "=SUM(A1:A3)", "=SUM(A2:A4)" becomes "=SUM(A2:A3)", "=SUM(A1:A2)" becomes "=SUM(A1:A1)"); when nothing of the range is left it becomes `#REF!`.
+- `toJSON()`: a plain object from which `createSheet` rebuilds a sheet with the same inputs and values.
+
+THE FORMULA LANGUAGE
+- Numbers (1, 1.5, .5, 1e3), text in double quotes (two double quotes inside stand for one), TRUE and FALSE, cell references (A1; $A$1 is accepted and means A1; either case), and ranges (A1:B3), which are allowed only as arguments of functions. Spaces between the parts of a formula are ignored.
+- Operators, from the loosest to the tightest: the comparisons = <> < <= > >=, then & (joins text), then + and -, then * and /, then ^ (right-associative: 2^3^2 is 512), then unary - and +, then the postfix % (50% is 0.5). As in Excel the unary minus binds tighter than ^, so -2^2 is 4. Parentheses group.
+- Functions, names in either case: SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, IF(condition, then, else), AND, OR, NOT, ROUND(number, digits), ABS, LEN, UPPER, LOWER, CONCAT, IFERROR(value, fallback), VLOOKUP(key, range, column): the row of the range whose first column equals the key, and from it the value in the given column (counted from 1).
+- IF evaluates only the branch it chooses; without an else it gives FALSE when the condition is false.
+
+VALUES
+- In arithmetic an empty cell is 0, TRUE is 1, FALSE is 0, and text that reads as a number is that number ("3"+1 is 4). Any other text in arithmetic is the error #VALUE!.
+- & joins as text: an empty cell is "", a number is written as JavaScript writes it, booleans are TRUE and FALSE.
+- Comparisons give TRUE or FALSE. Two texts compare without regard to case.
+- Over a range, SUM, AVERAGE, MIN and MAX use only the numbers (they skip empty cells, text and booleans). COUNT counts the numbers, COUNTA the cells that are not empty. AVERAGE of no numbers is #DIV/0!. MIN and MAX of no numbers are 0.
+- The errors: #DIV/0! (division by zero), #VALUE!, #NAME? (a function that does not exist), #REF!, #N/A (VLOOKUP finds no row), #CYCLE!, and #ERROR! for a formula that cannot be read. An error in an operand or an argument is the result of the whole formula (the leftmost one), except inside IFERROR, which gives its fallback, and in the branch IF does not choose.
+
+CYCLES. A cell that depends on itself, directly or through other cells, has the value `{ error: "#CYCLE!" }`. So has every cell of that cycle, and every cell that depends on one of them. When a later `set` breaks the cycle they all compute normally again.
+
+RECALCULATION. A `set` evaluates again only the formulas that depend on that cell, directly or through others, each of them exactly once, in an order where a formula comes after everything it depends on. Formulas that do not depend on the cell are not evaluated.
+
+THE COMMAND. `node bin/sheet.js <file.csv>` reads a CSV file whose fields are cell inputs (the first line is row 1, the first field column A; a field may be in double quotes, with two double quotes for one and commas inside) and prints the CSV of the computed values: numbers as JavaScript writes them, TRUE and FALSE, an error as its code (#DIV/0!), nothing for an empty cell, and text in double quotes only when it holds a comma, a double quote or a line break.
+
+ALSO
+- Tests: `npm test` runs `node --test` and they pass. Cover each area above.
+- The source is split into modules under src/ (reading the formula, evaluating, the functions, the dependency graph, moving references for inserted and deleted rows), not one large file.
+- A short README.md showing the API.

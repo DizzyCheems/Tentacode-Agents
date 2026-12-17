@@ -1,0 +1,23 @@
+server/src/code-index.js lists what every source file defines and the lines each definition spans. Two things to do in it.
+
+1. THE END LINE OF A DEFINITION IS OFTEN WRONG. It is found from indentation (the function `blockEnd`), which fails on code like this:
+   - a template literal inside a function whose text has lines at column 0: the function is cut off at the first such line;
+   - code that is not indented (the body at the same column as the declaration): the definition ends on its own first line;
+   - PHP and C# written with the opening brace on its own line under the declaration (`public function store($request)` then `{` on the next line): the definition ends on its own first line.
+   Replace it, for the languages whose blocks are in braces (the JavaScript family including .jsx, .ts, .vue and .html, and PHP, Rust, Go, C#, Java, Kotlin, C, C++, Dart, Swift), with a scanner that reads the code and finds where the definition really ends:
+   - a definition ends on the line where the bracket that holds its body or its value closes: the `}` of a function, class or method body, also when the parameters run over several lines, when the `{` is on a later line, or when a Rust `where` clause comes first; the `)` of `const f = (a) => (` ... `);`; the `]` of `const LIST = [` ... `];`. A definition that opens no bracket ends on its own line.
+   - brackets do not count inside strings ('...' and "..."), inside template literals (but the code inside `${ }` of a template literal does count, and may hold further template literals), inside line comments and block comments, or inside a regular expression literal such as /[{}]/g (a division, a / b, is not one).
+   - text in JSX may hold an apostrophe (`<p>Don't worry</p>`): a quote that is not closed ends at the end of its line.
+   - a definition inside another (a method in a class, a function in a function) gets its own correct range.
+   Python, Ruby, Lua and shell keep the indentation method. CSS keeps its own scanner. The name, kind and first line of everything the index finds today must stay exactly as they are; only the end lines change, and only where they were wrong.
+   It must stay fast: the whole of server/src is indexed in well under a second.
+
+2. THREE MORE KINDS OF FILE
+   - Markdown (.md, lang "md"): every heading is a symbol of kind "section", named by the heading's text without the # signs, starting on the heading's line and ending on the last line that is not blank before the next heading of the same or a higher level (or before the end of the file). A line that starts with # inside a fenced code block (``` or ~~~) is not a heading.
+   - JSON (.json, lang "json"): every key of the top-level object is a symbol of kind "key", from the line the key is on to the line where its value ends. Keys deeper inside are not listed.
+   - `listSource` lists .md files in every folder (today only a README.md in the top folder). JSON files stay as they are listed today (only the few named ones in the top folder): data files must not get into the index.
+   `parseFile(rel, text)` returns these symbols like any others, and `outline` shows them.
+
+ALSO
+- Do not change the names of the module's exports. Change no other file of server/src.
+- Add tests in server/test/code-index.test.js (node:test, run as `node --test server/test/code-index.test.js`) that cover the cases above. A test must not write into the real data folder: set the environment variable TENTACODE_DATA_DIR to a temporary folder before the module is loaded.

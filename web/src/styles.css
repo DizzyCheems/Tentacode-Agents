@@ -1,0 +1,3516 @@
+/* ==========================================================================
+   TENTACODE — monochrome circuit theme
+   --------------------------------------------------------------------------
+   The visual language is lifted straight from the logo: pure black ground,
+   pure white line art, hairline circuit traces, circular "vias" where traces
+   terminate, and binary digits used as texture. There is no hue anywhere --
+   emphasis comes from weight, opacity, and inversion (white block, black text).
+   Providers are therefore distinguished by glyph shape, not colour.
+   ========================================================================== */
+
+:root {
+  /* Ground and ink */
+  --bg: #000000;
+  --bg-raised: #08090b;
+  --bg-sunken: #050506;
+  --bg-hover: rgba(255, 255, 255, 0.04);
+  --bg-active: rgba(255, 255, 255, 0.09);
+
+  --ink: #ffffff;
+  --ink-dim: rgba(255, 255, 255, 0.64);
+  --ink-faint: rgba(255, 255, 255, 0.4);
+  --ink-ghost: rgba(255, 255, 255, 0.22);
+
+  /* Hairlines -- the circuit traces */
+  --line: rgba(255, 255, 255, 0.11);
+  --line-mid: rgba(255, 255, 255, 0.2);
+  --line-strong: rgba(255, 255, 255, 0.34);
+
+  /* Inversion */
+  --invert-bg: #ffffff;
+  --invert-ink: #000000;
+
+  /* Signal */
+  --glow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 0 18px rgba(255, 255, 255, 0.14);
+  --glow-strong: 0 0 24px rgba(255, 255, 255, 0.3);
+
+  /* Type -- Bahnschrift is the DIN-like technical face that echoes the
+     wordmark, and ships with Windows, so no webfont is needed. */
+  --font-display: 'Bahnschrift', 'DIN Alternate', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', 'Consolas', 'SF Mono', 'Roboto Mono', monospace;
+
+  /* Geometry */
+  --radius: 2px;
+  --chamfer: 10px;
+  --rail: 320px;
+  --bar-h: 68px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur: 260ms;
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+}
+
+/* The circuit backdrop: a faint trace grid with vias punched at the crossings.
+   Fixed, non-interactive, and deliberately barely visible. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.5) 1px, transparent 1.5px),
+    linear-gradient(to right, var(--line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+  background-size: 96px 96px, 96px 96px, 96px 96px;
+  opacity: 0.28;
+  mask-image: radial-gradient(ellipse 120% 90% at 50% 0%, #000 20%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 120% 90% at 50% 0%, #000 20%, transparent 78%);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+::selection {
+  background: var(--invert-bg);
+  color: var(--invert-ink);
+}
+
+/* Scrollbars, kept in-theme rather than left to the OS. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+*::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.34);
+}
+
+/* ============================================================ animations ==== */
+
+@keyframes tentacode-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tentacode-fade-in-flat {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Modals: pop in with a slight overshoot... */
+@keyframes tentacode-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.9) translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* ...and pop back out, a touch faster and without the overshoot. */
+@keyframes tentacode-pop-out {
+  0% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.94) translateY(6px);
+  }
+}
+
+@keyframes tentacode-veil-in {
+  from {
+    opacity: 0;
+    backdrop-filter: blur(0);
+  }
+  to {
+    opacity: 1;
+    backdrop-filter: blur(6px);
+  }
+}
+
+@keyframes tentacode-veil-out {
+  from {
+    opacity: 1;
+    backdrop-filter: blur(6px);
+  }
+  to {
+    opacity: 0;
+    backdrop-filter: blur(0);
+  }
+}
+
+/* The logo's ring sweeping as the app boots. */
+@keyframes tentacode-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes tentacode-pulse {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes tentacode-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(320%);
+  }
+}
+
+/* Fade-in utility. Children can stagger themselves with --i. */
+.fade-in {
+  animation: tentacode-fade-in var(--dur) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+.fade-in--flat {
+  animation-name: tentacode-fade-in-flat;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ================================================================== app ==== */
+
+.app {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* While the boot screen is up, the app behind it is held invisible; flipping to
+   .is-ready plays the fade-in. Held with opacity rather than by not rendering,
+   so the first paint is already laid out when the splash lifts. */
+.app > .statusbar,
+.app > .app__body {
+  opacity: 0;
+}
+
+.app.is-ready > .statusbar {
+  animation: tentacode-fade-in var(--dur) var(--ease-out) both;
+}
+
+.app.is-ready > .app__body {
+  animation: tentacode-fade-in 420ms var(--ease-out) both;
+  animation-delay: 90ms;
+}
+
+.app__body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.main__content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  /* Contents fade in each time the view is swapped. */
+  animation: tentacode-fade-in var(--dur) var(--ease-out) both;
+}
+
+/* ============================================================ statusbar ==== */
+
+.statusbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: var(--bar-h);
+  padding: 12px 20px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), transparent);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+/* A single bright trace running the width of the header, like a bus line. */
+.statusbar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--line-strong) 18%, var(--line-strong) 82%, transparent);
+}
+
+.statusbar__brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* The logo sits in a chamfered plate, echoing the badge in the artwork. */
+.statusbar__logo {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  background: var(--invert-bg);
+  clip-path: polygon(
+    var(--chamfer) 0,
+    100% 0,
+    100% calc(100% - var(--chamfer)),
+    calc(100% - var(--chamfer)) 100%,
+    0 100%,
+    0 var(--chamfer)
+  );
+}
+
+.statusbar__logo img {
+  width: 34px;
+  height: 34px;
+  display: block;
+  /* The source art is white-on-black; invert it so it reads on the white plate. */
+  filter: invert(1);
+}
+
+.statusbar__brand h1 {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.1;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-weight: 700;
+}
+
+.statusbar__brand p {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  letter-spacing: 0.02em;
+}
+
+.statusbar__stats {
+  display: flex;
+  gap: 26px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+
+.stat__value {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+
+.stat__label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--ink-ghost);
+}
+
+.statusbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ================================================== buttons / pills / etc === */
+
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 15px;
+  background: transparent;
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius);
+  color: var(--ink-dim);
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--dur) var(--ease-out), color var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  border-color: var(--line-strong);
+  color: var(--ink);
+  box-shadow: var(--glow);
+}
+
+.btn:disabled {
+  opacity: 0.34;
+  cursor: not-allowed;
+}
+
+.btn--primary {
+  background: var(--invert-bg);
+  border-color: var(--invert-bg);
+  color: var(--invert-ink);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--invert-ink);
+  box-shadow: var(--glow-strong);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-sunken);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--ink-dim);
+  white-space: nowrap;
+}
+
+.pill__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink);
+  animation: tentacode-pulse 2.4s ease-in-out infinite;
+}
+
+.pill--socket {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.pill--connecting {
+  color: var(--ink-faint);
+}
+
+.pill__sub {
+  color: var(--ink-ghost);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-sunken);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.03em;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
+.badge--image {
+  border-color: var(--line-mid);
+  color: var(--ink-dim);
+}
+
+.badge--agent {
+  border-style: dashed;
+}
+
+/* Marks a conversation that has branched instances forked from it. */
+.badge--fork {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+/* A conversation that began by continuing an older transcript. Dashed like
+   `.badge--agent`, because it marks where something came from rather than a
+   property of the thing itself. */
+.badge--continued {
+  border-style: dashed;
+  color: var(--ink-dim);
+}
+
+/* Provider tag -- a circuit via plus the provider name. Monochrome by design:
+   the glyph, not the colour, carries the meaning. */
+.ptag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
+.ptag__glyph {
+  font-size: 11px;
+  line-height: 1;
+  color: var(--ink);
+}
+
+/* =============================================================== scanbar === */
+
+.scanbar {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.scanbar__track {
+  position: relative;
+  flex: 1;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+
+.scanbar__fill {
+  height: 100%;
+  background: var(--ink);
+  box-shadow: var(--glow);
+  transition: width 300ms var(--ease-out);
+}
+
+/* A light sweeping the track while the scan runs, so progress reads as alive. */
+.scanbar__track::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  animation: tentacode-sweep 1.6s linear infinite;
+}
+
+.scanbar__label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
+/* The scan progress line: pinned to the header's bottom edge and always present,
+   so toggling it changes nothing about the layout above. It fades in over the
+   static bus-line while a scan runs and fades back out when it finishes. */
+.scanline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  z-index: 3;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms var(--ease-out);
+}
+
+.scanline.is-active {
+  opacity: 1;
+}
+
+.scanline__fill {
+  height: 100%;
+  background: var(--ink);
+  box-shadow: var(--glow);
+  transition: width 300ms var(--ease-out);
+}
+
+/* A light sweeping the filled portion, so progress reads as alive. */
+.scanline.is-active .scanline__fill {
+  position: relative;
+  overflow: hidden;
+}
+
+.scanline.is-active .scanline__fill::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+  animation: tentacode-sweep 1.6s linear infinite;
+}
+
+/* =============================================================== notice ==== */
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 16px;
+  border: 1px solid var(--line-mid);
+  background: var(--bg-raised);
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+
+.notice--bar {
+  border-left: none;
+  border-right: none;
+  border-top: none;
+}
+
+.notice--error {
+  /* No red in a monochrome palette -- invert the block instead. */
+  background: var(--invert-bg);
+  color: var(--invert-ink);
+  border-color: var(--invert-bg);
+  font-weight: 600;
+}
+
+.notice__close {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  /* Zero line-height so the inline SVG sets the button's height exactly. */
+  line-height: 0;
+  opacity: 0.7;
+  padding: 0 4px;
+}
+
+.notice__close:hover {
+  opacity: 1;
+}
+
+/* ============================================================== sidebar ==== */
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  width: var(--rail);
+  flex: none;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+  background: var(--bg-sunken);
+  overflow: hidden;
+}
+
+.sidebar__search {
+  padding: 14px 14px 10px;
+}
+
+.sidebar__search input {
+  width: 100%;
+  padding: 9px 12px;
+  background: var(--bg);
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-size: 13px;
+  outline: none;
+  transition: border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+}
+
+.sidebar__search input::placeholder {
+  color: var(--ink-ghost);
+}
+
+.sidebar__search input:focus {
+  border-color: var(--ink);
+  box-shadow: var(--glow);
+}
+
+.sidebar__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 15px 12px;
+  font-size: 12px;
+  color: var(--ink-faint);
+  cursor: pointer;
+  user-select: none;
+}
+
+.sidebar__toggle input {
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 1px;
+  background: var(--bg);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
+}
+
+.sidebar__toggle input:checked {
+  background: var(--invert-bg);
+  border-color: var(--invert-bg);
+}
+
+.sidebar__toggle input:checked::after {
+  content: '';
+  width: 6px;
+  height: 3px;
+  border-left: 2px solid var(--invert-ink);
+  border-bottom: 2px solid var(--invert-ink);
+  transform: rotate(-45deg) translate(1px, -1px);
+}
+
+.sidebar__toggle:hover {
+  color: var(--ink-dim);
+}
+
+.sidebar__section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 1px solid var(--line);
+}
+
+.sidebar__section--grow {
+  flex: 1;
+}
+
+.sidebar__heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 11px 15px 8px;
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--ink-ghost);
+}
+
+.sidebar__count {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0;
+  color: var(--ink-faint);
+}
+
+.sidebar__empty {
+  margin: 0;
+  padding: 6px 15px 14px;
+  font-size: 12px;
+  color: var(--ink-ghost);
+}
+
+/* ------------------------------------------------ provider filter + groups */
+
+.providers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 14px 12px;
+}
+
+.providers__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background var(--dur) var(--ease-out), color var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease-out);
+}
+
+.providers__chip:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.providers__chip.is-active {
+  background: var(--invert-bg);
+  border-color: var(--invert-bg);
+  color: var(--invert-ink);
+  font-weight: 600;
+}
+
+.providers__chip .providers__glyph {
+  font-size: 11px;
+  line-height: 1;
+}
+
+.providers__chip .providers__n {
+  opacity: 0.6;
+  font-size: 10px;
+}
+
+/* When browsing everything, sessions are grouped under provider headings. */
+.sgroup {
+  margin-bottom: 2px;
+}
+
+.sgroup__head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 8px 12px 6px;
+  background: none;
+  border: none;
+  border-top: 1px solid var(--line);
+  color: var(--ink-faint);
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  cursor: pointer;
+  text-align: left;
+  transition: color var(--dur) var(--ease-out), background var(--dur) var(--ease-out);
+}
+
+.sgroup__head:hover {
+  color: var(--ink);
+  background: var(--bg-hover);
+}
+
+.sgroup__glyph {
+  font-size: 12px;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.sgroup__n {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0;
+  color: var(--ink-ghost);
+}
+
+.sgroup__caret {
+  font-size: 9px;
+  color: var(--ink-ghost);
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.sgroup__caret.is-collapsed {
+  transform: rotate(-90deg);
+}
+
+/* ------------------------------------------------------------- projects --- */
+
+.projects,
+.sessions {
+  list-style: none;
+  margin: 0;
+  padding: 0 8px 12px;
+}
+
+.projects {
+  max-height: 32vh;
+  overflow: auto;
+}
+
+.sessions {
+  flex: 1;
+  overflow: auto;
+  padding-bottom: 20px;
+}
+
+/* The inner list of a provider group. It must NOT scroll on its own -- the
+   outer .sessions container owns the scrollbar, and a second one here would
+   trap the wheel inside each group. */
+.sessions__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.projects__item,
+.sessions__item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 8px 10px;
+  background: none;
+  border: none;
+  border-left: 2px solid transparent;
+  border-radius: var(--radius);
+  color: var(--ink-dim);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur) var(--ease-out), color var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease-out);
+}
+
+.projects__item:hover,
+.sessions__item:hover {
+  background: var(--bg-hover);
+  color: var(--ink);
+}
+
+/* The active item is marked by a lit trace down its left edge. */
+.projects__item.is-active,
+.sessions__item.is-active {
+  background: var(--bg-active);
+  border-left-color: var(--ink);
+  color: var(--ink);
+  box-shadow: inset 0 0 22px rgba(255, 255, 255, 0.045);
+}
+
+.projects__name {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.projects__meta {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-ghost);
+}
+
+.projects__path {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-ghost);
+  opacity: 0.75;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sessions__title {
+  font-size: 12.5px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sessions__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-ghost);
+}
+
+.sessions__prompt {
+  font-size: 11px;
+  color: var(--ink-ghost);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.8;
+}
+
+/* ================================================================ tabs ===== */
+
+.tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-sunken);
+  flex: none;
+}
+
+.tab {
+  position: relative;
+  padding: 12px 22px;
+  background: none;
+  border: none;
+  border-right: 1px solid var(--line);
+  color: var(--ink-ghost);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  cursor: pointer;
+  transition: color var(--dur) var(--ease-out), background var(--dur) var(--ease-out);
+}
+
+.tab:hover:not(:disabled) {
+  color: var(--ink-dim);
+  background: var(--bg-hover);
+}
+
+.tab:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.tab.is-active {
+  color: var(--ink);
+  background: var(--bg);
+}
+
+.tab.is-active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--ink);
+  box-shadow: var(--glow);
+}
+
+/* ============================================================= gallery ===== */
+
+.gallery {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.gallery__toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-sunken);
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  backdrop-filter: blur(10px);
+}
+
+.gallery__search {
+  flex: 1;
+  min-width: 170px;
+  padding: 7px 11px;
+  background: var(--bg);
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-size: 12.5px;
+  outline: none;
+  transition: border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+}
+
+.gallery__search:focus {
+  border-color: var(--ink);
+  box-shadow: var(--glow);
+}
+
+.gallery__toolbar select {
+  padding: 7px 11px;
+  background: var(--bg);
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius);
+  color: var(--ink-dim);
+  font-size: 12px;
+  cursor: pointer;
+  outline: none;
+}
+
+.gallery__toolbar select:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.gallery__check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--ink-faint);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.gallery__check input {
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 1px;
+  background: var(--bg);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.gallery__check input:checked {
+  background: var(--invert-bg);
+  border-color: var(--invert-bg);
+}
+
+.gallery__check input:checked::after {
+  content: '';
+  width: 6px;
+  height: 3px;
+  border-left: 2px solid var(--invert-ink);
+  border-bottom: 2px solid var(--invert-ink);
+  transform: rotate(-45deg) translate(1px, -1px);
+}
+
+.gallery__count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-ghost);
+  white-space: nowrap;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px;
+  padding: 18px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  cursor: pointer;
+  text-align: left;
+  padding: 0;
+  color: inherit;
+  transition: border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out),
+    transform var(--dur) var(--ease-out);
+}
+
+.tile:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--glow);
+  transform: translateY(-2px);
+}
+
+.tile__frame {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  background:
+    linear-gradient(45deg, rgba(255, 255, 255, 0.022) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.022) 75%),
+    linear-gradient(45deg, rgba(255, 255, 255, 0.022) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.022) 75%);
+  background-size: 18px 18px;
+  background-position: 0 0, 9px 9px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.tile__frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 420ms var(--ease-out), filter var(--dur) var(--ease-out);
+}
+
+.tile:hover .tile__frame img {
+  transform: scale(1.045);
+}
+
+.tile__broken {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-ghost);
+}
+
+.tile__badge {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  padding: 2px 7px;
+  background: rgba(0, 0, 0, 0.82);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink);
+  backdrop-filter: blur(4px);
+}
+
+.tile__info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 11px 11px;
+  border-top: 1px solid var(--line);
+}
+
+.tile__title {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--ink-dim);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.tile__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-ghost);
+}
+
+.gallery__more {
+  display: block;
+  margin: 0 auto 32px;
+  padding: 11px 26px;
+}
+
+.gallery__loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 70px 20px;
+  color: var(--ink-faint);
+}
+
+.gallery__loading-hint {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-ghost);
+}
+
+.spinner {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-top-color: var(--ink);
+  border-radius: 50%;
+  animation: tentacode-spin 900ms linear infinite;
+}
+
+/* =============================================================== empty ===== */
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 90px 24px;
+  text-align: center;
+  color: var(--ink-ghost);
+}
+
+/* The glyph is an inline Material SVG (see components/Icon.jsx), so it is sized
+   here rather than by font-size. */
+.empty__icon {
+  display: inline-flex;
+  opacity: 0.4;
+}
+
+.empty__icon svg {
+  width: 34px;
+  height: 34px;
+}
+
+.empty p {
+  margin: 0;
+  max-width: 380px;
+  font-size: 13px;
+}
+
+/* A second, quieter paragraph: context rather than the instruction. Scoped to
+   beat `.empty p` on specificity rather than by shouting `!important`. */
+.empty p.empty__aside {
+  color: var(--ink-ghost);
+  font-size: 12px;
+  max-width: 420px;
+}
+
+/* ============================================================= timeline ==== */
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.timeline__head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.86);
+  backdrop-filter: blur(10px);
+}
+
+/* Always-visible row: the title on the left, the branch/detail actions on the
+   right. Kept slim on purpose so the transcript below is never crowded out. */
+.timeline__bar {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.timeline__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex: none;
+}
+
+.timeline__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink-ghost);
+  font-size: 11px;
+  transition: border-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+
+.timeline__toggle:hover {
+  border-color: var(--line-mid);
+  color: var(--ink-dim);
+}
+
+/* The folded panel: metadata and the view toggles, revealed on demand. */
+.timeline__details {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  animation: tentacode-fade-in var(--dur) var(--ease-out) both;
+}
+
+/* The instances of a conversation: its origin plus every branch forked from it.
+   Only shown here -- forks are kept out of the history, so selecting the
+   conversation is the one place they surface. */
+.timeline__instances {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.timeline__instances-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: var(--ink-ghost);
+  margin-right: 2px;
+}
+
+.instchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 220px;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink-dim);
+  font-size: 11px;
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out), background var(--dur) var(--ease-out);
+}
+
+.instchip:hover:not(:disabled) {
+  border-color: var(--line-mid);
+  color: var(--ink);
+}
+
+.instchip.is-active {
+  border-color: var(--line-strong);
+  background: var(--bg-active);
+  color: var(--ink);
+  cursor: default;
+}
+
+.instchip__glyph {
+  flex: none;
+  font-size: 10px;
+  color: var(--ink-ghost);
+}
+
+.instchip.is-active .instchip__glyph {
+  color: var(--ink);
+}
+
+.instchip__name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.timeline__title {
+  margin: 0 0 9px;
+  font-size: 17px;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+}
+
+.timeline__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.fact__label {
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--ink-ghost);
+}
+
+.fact__value {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-dim);
+}
+
+.timeline__controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+/* The way from a transcript to a conversation you can actually talk to. It sits
+   on its own line with a hairline above it, so it reads as a boundary between
+   reading and working rather than as another control. */
+.timeline__carryon {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.timeline__readonly {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1 1 300px;
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-ghost);
+}
+
+.timeline__readonly svg {
+  flex: none;
+}
+
+.timeline__mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink-ghost);
+  transition: border-color var(--dur) var(--ease-out);
+}
+
+.timeline__mode:hover {
+  border-color: var(--line-mid);
+}
+
+.timeline__sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-ghost);
+}
+
+.timeline__built {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+
+.timeline__messages {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 22px 40px;
+  gap: 2px;
+}
+
+.timeline__more {
+  align-self: center;
+  margin: 4px 0 18px;
+}
+
+.timeline__more-count {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  opacity: 0.6;
+  margin-left: 6px;
+}
+
+/* ------------------------------------------------------------- message ---- */
+
+.msg {
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  gap: 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  animation: tentacode-fade-in var(--dur) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 18ms);
+}
+
+.msg__gutter {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: flex-start;
+  position: relative;
+}
+
+/* A via where the message's trace leaves the gutter. */
+.msg__gutter::after {
+  content: '';
+  position: absolute;
+  right: -8px;
+  top: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+}
+
+.msg--assistant .msg__gutter::after {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+/* Material SVG avatars, sized by the icon's own width/height. The ink matches
+   the gutter via below: the human speaks in faint ink, the agent in full ink. */
+.msg__avatar {
+  display: inline-flex;
+  line-height: 1;
+  color: var(--ink-faint);
+  opacity: 0.85;
+}
+
+.msg--assistant .msg__avatar {
+  color: var(--ink);
+}
+
+.msg__role {
+  font-family: var(--font-display);
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: var(--ink-ghost);
+}
+
+.msg--assistant .msg__role {
+  color: var(--ink-dim);
+}
+
+.msg__time {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--ink-ghost);
+}
+
+.msg__body {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+
+.msg__head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.msg__line {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-ghost);
+}
+
+.msg__images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The button is a fixed thumbnail frame; the <img> inside it is the thing that
+   gets cropped. Without this the image renders at natural size (a 1600px
+   screenshot) and spills out of its 96px box across the message. */
+.msg__image {
+  width: 96px;
+  height: 96px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius);
+  cursor: pointer;
+  background: var(--bg-raised);
+  transition: border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out),
+    transform var(--dur) var(--ease-out);
+}
+
+.msg__image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.msg__image:hover {
+  border-color: var(--ink);
+  box-shadow: var(--glow);
+  transform: translateY(-2px);
+}
+
+/* Sidechain (subagent) messages are set apart by a dashed trace. */
+.msg--side {
+  border-left: 2px dashed var(--line-mid);
+  padding-left: 14px;
+  margin-left: -16px;
+  opacity: 0.9;
+}
+
+/* ---------------------------------------------------------------- part ---- */
+
+.part {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  overflow: hidden;
+}
+
+.part--text {
+  border: none;
+  background: none;
+}
+
+.part--text .part__body {
+  font-size: 13.5px;
+  line-height: 1.62;
+  color: rgba(255, 255, 255, 0.88);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.part--thinking {
+  border-style: dashed;
+  border-color: var(--line-mid);
+  background: transparent;
+}
+
+.part--thinking .part__body {
+  font-style: italic;
+  color: var(--ink-faint);
+  font-size: 12.5px;
+}
+
+.part--tool {
+  background: var(--bg-sunken);
+}
+
+.part--result .part__body {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-dim);
+}
+
+.part__hint {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-display);
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--ink-ghost);
+}
+
+.part__toolname {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink);
+}
+
+.part__body {
+  padding: 11px 13px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 420px;
+  overflow: auto;
+  font-size: 12.5px;
+}
+
+.part__body--code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+/* ============================================================= lightbox ==== */
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 34px;
+  background: rgba(0, 0, 0, 0.9);
+  animation: tentacode-veil-in 200ms var(--ease-out) both;
+}
+
+/* While closing, the veil reverses and the stage pops out. */
+.lightbox.is-closing {
+  animation: tentacode-veil-out 180ms var(--ease-out) both;
+}
+
+.lightbox.is-closing .lightbox__stage {
+  animation: tentacode-pop-out 180ms var(--ease-out) both;
+}
+
+.lightbox__stage {
+  position: relative;
+  display: flex;
+  gap: 0;
+  max-width: 1400px;
+  width: 100%;
+  max-height: 100%;
+  background: var(--bg-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.9), 0 0 60px rgba(255, 255, 255, 0.07);
+  animation: tentacode-pop-in 280ms var(--ease-pop) both;
+  overflow: hidden;
+}
+
+.lightbox__img {
+  flex: 1;
+  min-width: 0;
+  max-height: calc(100vh - 68px);
+  object-fit: contain;
+  background: #000;
+  display: block;
+}
+
+.lightbox__nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid var(--line-mid);
+  border-radius: 50%;
+  color: var(--ink);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out);
+}
+
+.lightbox__nav:hover:not(:disabled) {
+  background: var(--invert-bg);
+  color: var(--invert-ink);
+  border-color: var(--invert-bg);
+  box-shadow: var(--glow-strong);
+}
+
+.lightbox__nav:disabled {
+  opacity: 0.22;
+  cursor: not-allowed;
+}
+
+.lightbox__nav--prev {
+  left: 16px;
+}
+
+.lightbox__nav--next {
+  right: 16px;
+}
+
+.lightbox__meta {
+  width: 310px;
+  flex: none;
+  padding: 20px;
+  border-left: 1px solid var(--line);
+  background: var(--bg-sunken);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.lightbox__meta-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--line);
+}
+
+.lightbox__meta-main strong {
+  font-size: 13.5px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.lightbox__counter {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-ghost);
+  white-space: nowrap;
+}
+
+.lightbox__meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.field__label {
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: var(--ink-ghost);
+}
+
+.field__value {
+  font-size: 12px;
+  color: var(--ink-dim);
+  word-break: break-word;
+}
+
+.field__value--mono {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+
+.lightbox__actions {
+  display: flex;
+  gap: 9px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.lightbox__actions .btn {
+  flex: 1;
+  justify-content: center;
+}
+
+.lightbox__close {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid var(--line-mid);
+  border-radius: 50%;
+  color: var(--ink);
+  line-height: 0;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background var(--dur) var(--ease-out), color var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease-out);
+}
+
+.lightbox__close:hover {
+  background: var(--invert-bg);
+  color: var(--invert-ink);
+  border-color: var(--invert-bg);
+}
+
+/* =============================================================== splash ==== */
+
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  background: var(--bg);
+  animation: tentacode-fade-in-flat 300ms var(--ease-out) both;
+}
+
+.splash.is-leaving {
+  animation: tentacode-fade-out-flat 420ms var(--ease-out) both;
+}
+
+@keyframes tentacode-fade-out-flat {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+}
+
+/* A rotating ring drawn around the wordmark art while the index loads. */
+.splash__art {
+  position: relative;
+  width: min(340px, 62vw);
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+}
+
+.splash__art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  animation: tentacode-fade-in 600ms var(--ease-out) both;
+}
+
+.splash__ring {
+  position: absolute;
+  inset: -14px;
+  border: 1px solid var(--line);
+  border-top-color: var(--ink);
+  border-radius: 50%;
+  animation: tentacode-spin 2.6s linear infinite;
+  opacity: 0.55;
+}
+
+.splash__ring--inner {
+  inset: 8px;
+  border-top-color: transparent;
+  border-bottom-color: var(--ink);
+  animation-duration: 3.8s;
+  animation-direction: reverse;
+  opacity: 0.3;
+}
+
+.splash__status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.splash__label {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  color: var(--ink-faint);
+}
+
+.splash__bar {
+  position: relative;
+  width: min(300px, 60vw);
+  height: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.splash__bar span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: var(--ink);
+  box-shadow: var(--glow);
+  animation: tentacode-sweep 1.5s linear infinite;
+}
+
+.splash__hint {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-ghost);
+  letter-spacing: 0.04em;
+}
+
+/* ========================================================== live runs ===== */
+/* The agent console: a strip of concurrent conversations, a live transcript,
+   a composer, an approval prompt and the compaction notice. Monochrome as
+   everywhere else -- state is carried by weight, dashes and motion, not hue. */
+
+/* ------------------------------------------------------------ run strip --- */
+
+.runtabs {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  flex: none;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-sunken);
+}
+
+.runtabs__strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 7px 10px;
+  scrollbar-width: thin;
+}
+
+.runtabs__empty {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-ghost);
+  letter-spacing: 0.04em;
+  padding-left: 4px;
+}
+
+.runtab {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex: none;
+  max-width: 240px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  transition: border-color var(--dur) var(--ease-out), background var(--dur) var(--ease-out);
+}
+
+.runtab:hover {
+  border-color: var(--line-mid);
+  background: var(--bg-hover);
+}
+
+/* The active conversation is marked the same way the sidebar marks a selection:
+   a lit trace down the left edge. */
+.runtab.is-active {
+  border-color: var(--line-strong);
+  background: var(--bg-active);
+  box-shadow: inset 2px 0 0 var(--ink);
+}
+
+.runtab--alert {
+  border-style: dashed;
+  border-color: var(--line-strong);
+}
+
+.runtab__main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 4px 6px 10px;
+  background: none;
+  border: none;
+  color: var(--ink-dim);
+  cursor: pointer;
+}
+
+.runtab.is-active .runtab__main {
+  color: var(--ink);
+}
+
+.runtab__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink-ghost);
+}
+
+/* A run that is working pulses; one that is stopped goes hollow. */
+.runtab__dot.is-live {
+  background: var(--ink);
+  animation: tentacode-pulse 1.6s ease-in-out infinite;
+  box-shadow: var(--glow);
+}
+
+.runtab__dot.is-alert {
+  background: none;
+  border: 1px solid var(--ink);
+  animation: tentacode-pulse 1.1s ease-in-out infinite;
+}
+
+.runtab__name {
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.runtab__status {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink-ghost);
+}
+
+.runtab__close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 8px;
+  background: none;
+  border: none;
+  color: var(--ink-ghost);
+  line-height: 0;
+  cursor: pointer;
+  transition: color var(--dur) var(--ease-out);
+}
+
+.runtab__close:hover {
+  color: var(--ink);
+}
+
+/* Per-tab controls: pause/continue and remove, hairline-divided from the label
+   so they read as actions on the tab rather than part of it. */
+.runtab__actions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding-right: 3px;
+  border-left: 1px solid var(--line);
+}
+
+.runtab__act {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 6px;
+  background: none;
+  border: none;
+  color: var(--ink-ghost);
+  line-height: 0;
+  cursor: pointer;
+  border-radius: var(--radius);
+  transition: color var(--dur) var(--ease-out), background var(--dur) var(--ease-out);
+}
+
+.runtab__act:hover {
+  color: var(--ink);
+  background: var(--bg-hover);
+}
+
+.runtab__act:disabled {
+  opacity: 0.3;
+  cursor: default;
+  background: none;
+}
+
+/* A count of live conversations on the Live tab. */
+.tab__count {
+  display: inline-block;
+  margin-left: 9px;
+  padding: 0 6px;
+  border: 1px solid var(--line-mid);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0;
+}
+
+/* --------------------------------------------------------- live transcript */
+
+.runview {
+  display: flex;
+  flex-direction: column;
+  /* Exactly the height of .main__content, so the transcript scrolls here rather
+     than in the outer container -- the header stays put and the composer below
+     never moves. */
+  height: 100%;
+  min-height: 0;
+  /* Switching tabs remounts this pane (keyed by run id upstream); a flat fade --
+     opacity only, no vertical slide -- makes the swap read as a soft transition
+     without nudging the layout. */
+  animation: tentacode-fade-in-flat 240ms var(--ease-out) both;
+}
+
+.runview__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.runview__title {
+  min-width: 0;
+  flex: 1;
+}
+
+.runview__title h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.runview__sub {
+  margin: 3px 0 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-ghost);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.runview__facts {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.runview__controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.runview__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.runview__messages {
+  padding: 14px 18px 24px;
+}
+
+/* The run pill borrows the statusbar pill; the run states are its variants. */
+.pill--starting,
+.pill--idle {
+  color: var(--ink-faint);
+}
+
+.pill--busy {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.pill--error {
+  border-color: var(--line-strong);
+  border-style: dashed;
+  color: var(--ink);
+}
+
+.pill--stopped {
+  opacity: 0.6;
+}
+
+/* --------------------------------------------------------------- composer - */
+
+.composer {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--bg-sunken);
+  transition: background var(--dur) var(--ease-out);
+}
+
+.composer.is-dragging {
+  background: var(--bg-active);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.composer__row {
+  display: flex;
+}
+
+/* The global reset at the top of this file covers button/input/select but not
+   textarea, so the font has to be stated here rather than inherited. */
+.composer__input {
+  width: 100%;
+  min-height: 44px;
+  max-height: 220px;
+  padding: 11px 13px;
+  background: var(--bg);
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  line-height: 1.5;
+  resize: none;
+  overflow-y: auto;
+  transition: border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+}
+
+.composer__input:focus {
+  outline: none;
+  border-color: var(--line-strong);
+  box-shadow: var(--glow);
+}
+
+.composer__input::placeholder {
+  color: var(--ink-ghost);
+}
+
+.composer__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.composer__spacer {
+  flex: 1;
+}
+
+.composer__file {
+  display: none;
+}
+
+.composer__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--ink-faint);
+  line-height: 0;
+  cursor: pointer;
+  transition: color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
+}
+
+.composer__icon-btn:hover {
+  color: var(--ink);
+  border-color: var(--line-mid);
+}
+
+.composer__target,
+.composer__picker,
+.composer__waiting,
+.composer__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-ghost);
+  white-space: nowrap;
+}
+
+.composer__picker {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 4px 8px;
+  transition: border-color var(--dur) var(--ease-out);
+}
+
+.composer__picker:hover {
+  border-color: var(--line-mid);
+}
+
+.composer__select {
+  background: none;
+  border: none;
+  color: var(--ink-dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+  max-width: 220px;
+}
+
+.composer__select:focus {
+  outline: none;
+}
+
+/* Mode names are words, not paths, so this needs less room than the project
+   picker beside it and must not be the thing that pushes the bar to wrap. */
+.composer__select--mode {
+  max-width: 150px;
+}
+
+.composer__waiting {
+  color: var(--ink);
+  animation: tentacode-pulse 1.8s ease-in-out infinite;
+}
+
+.composer__link {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: color var(--dur) var(--ease-out);
+}
+
+.composer__link:hover {
+  color: var(--ink);
+}
+
+.composer__error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* No red available; a filled block is the loudest this palette gets. */
+  padding: 8px 11px;
+  background: var(--invert-bg);
+  color: var(--invert-ink);
+  border-radius: var(--radius);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.composer__attachments {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.attach {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 240px;
+  padding: 4px 6px 4px 4px;
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.attach__thumb {
+  width: 30px;
+  height: 30px;
+  object-fit: cover;
+  border-radius: 1px;
+  display: block;
+}
+
+.attach__name {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.attach__remove {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  background: none;
+  border: none;
+  color: var(--ink-ghost);
+  line-height: 0;
+  cursor: pointer;
+}
+
+.attach__remove:hover {
+  color: var(--ink);
+}
+
+/* ---------------------------------------------------------- approval ------ */
+
+.perm {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 0 14px 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-left: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  box-shadow: var(--glow);
+  animation: tentacode-rise 300ms var(--ease-pop) both;
+}
+
+.perm__head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.perm__icon {
+  display: inline-flex;
+  color: var(--ink);
+  line-height: 0;
+}
+
+.perm__title {
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+
+.perm__tool {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.perm__target {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.perm__detail {
+  max-height: 220px;
+  overflow: auto;
+}
+
+.perm__reason {
+  padding: 8px 11px;
+  background: var(--bg);
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+}
+
+.perm__reason:focus {
+  outline: none;
+  border-color: var(--line-strong);
+  box-shadow: var(--glow);
+}
+
+.perm__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ------------------------------------------------------- compaction toast -- */
+
+.toast {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 150;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: min(430px, calc(100vw - 36px));
+  padding: 12px 14px;
+  background: var(--bg-raised);
+  border: 1px solid var(--line-strong);
+  border-left: 2px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.6), var(--glow);
+  animation: tentacode-rise 320ms var(--ease-pop) both;
+}
+
+.toast.is-leaving {
+  animation: tentacode-sink 320ms var(--ease-out) both;
+}
+
+/* A finished notice steps back: the lit edge goes faint. */
+.toast--done {
+  border-left-color: var(--ink-ghost);
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.5);
+}
+
+.toast__icon {
+  display: inline-flex;
+  color: var(--ink);
+  line-height: 0;
+  padding-top: 1px;
+}
+
+.toast__icon.is-spinning {
+  animation: tentacode-spin 2.6s linear infinite;
+}
+
+.toast__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.toast__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--ink);
+}
+
+.toast__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ink);
+  animation: tentacode-pulse 1.4s ease-in-out infinite;
+}
+
+.toast--done .toast__dot {
+  display: none;
+}
+
+.toast__detail {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-faint);
+}
+
+.toast__close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  background: none;
+  border: none;
+  color: var(--ink-ghost);
+  line-height: 0;
+  cursor: pointer;
+}
+
+.toast__close:hover {
+  color: var(--ink);
+}
+
+/* ------------------------------------------------------- turn annotations -- */
+
+/* A turn boundary or a log line: an annotation on the conversation rather than
+   something the agent said, so it is drawn as a rule and not a bubble. */
+.turnnote {
+  margin: 12px 0;
+}
+
+.turnnote__rule {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.turnnote__line {
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.turnnote__text {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-ghost);
+  white-space: nowrap;
+}
+
+.turnnote__log {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px dashed var(--line-mid);
+  border-radius: var(--radius);
+  background: var(--bg-sunken);
+}
+
+.turnnote__log.is-error {
+  border-style: solid;
+  border-left: 2px solid var(--ink);
+}
+
+.turnnote__stream {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--ink-ghost);
+}
+
+.turnnote__pre {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink-faint);
+  white-space: pre-wrap;
+  word-break: break-word;
+  min-width: 0;
+}
+
+/* A tool that has been called but whose arguments are still streaming in. */
+.part--running {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 11px;
+  border: 1px dashed var(--line-mid);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-dim);
+}
+
+.part--running .part__hint {
+  color: var(--ink-ghost);
+  animation: tentacode-pulse 1.8s ease-in-out infinite;
+}
+
+/* The streaming reply is being replaced under the reader; say so quietly. */
+.msg--streaming .msg__body {
+  opacity: 0.94;
+}
+
+.msg__live {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--ink-faint);
+  animation: tentacode-pulse 2s ease-in-out infinite;
+}
+
+.empty--inline {
+  min-height: 0;
+  padding: 44px 20px;
+}
+
+@keyframes tentacode-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tentacode-sink {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+}
+
+/* ============================================================ responsive === */
+
+@media (max-width: 1180px) {
+  .statusbar__stats {
+    gap: 18px;
+  }
+  .lightbox__meta {
+    width: 260px;
+  }
+}
+
+@media (max-width: 900px) {
+  :root {
+    --rail: 264px;
+  }
+  .statusbar {
+    gap: 14px;
+  }
+  .statusbar__stats {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+    gap: 20px;
+  }
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+    padding: 12px;
+  }
+  .msg {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .msg__gutter {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+  .msg__gutter::after {
+    display: none;
+  }
+  .lightbox {
+    padding: 12px;
+  }
+  .lightbox__stage {
+    flex-direction: column;
+    overflow: auto;
+  }
+  .lightbox__img {
+    max-height: 54vh;
+  }
+  .lightbox__meta {
+    width: 100%;
+    border-left: none;
+    border-top: 1px solid var(--line);
+  }
+  .lightbox__nav {
+    top: 27vh;
+  }
+}
+
+@media (max-width: 720px) {
+  .app__body {
+    flex-direction: column;
+  }
+  .sidebar {
+    width: 100%;
+    max-height: 46vh;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .projects {
+    max-height: 18vh;
+  }
+}
+
+/* The live console collapses in the same order as everything else: the facts
+   row drops under the title, the conversation keeps its width, and the toast
+   spans the screen rather than hanging off the right edge. */
+@media (max-width: 900px) {
+  .runview__head {
+    gap: 10px;
+  }
+  .runview__controls {
+    order: 3;
+    width: 100%;
+  }
+  .runtab {
+    max-width: 176px;
+  }
+  .toast {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    width: auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .runview__messages {
+    padding: 12px 12px 20px;
+  }
+  .composer {
+    padding: 9px 10px 11px;
+  }
+  .composer__select {
+    max-width: 132px;
+  }
+  .perm {
+    margin: 0 10px 8px;
+  }
+}
+
+/* ============================================================ agent map === */
+/* The Map: files the agents touched, with a tentacle from each agent to what
+   it is working on right now. Rows are DOM; the moving parts are one canvas
+   laid over them (see AgentMap.jsx). */
+
+.amap {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  background: var(--bg);
+}
+
+.amap__legend {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.amap__agents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.amap__idle {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-ghost);
+}
+
+.amap__agent {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 340px;
+  padding: 3px 10px 3px 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-faint);
+  transition: border-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+
+.amap__agent--working {
+  border-color: var(--line-strong);
+  color: var(--ink);
+  box-shadow: var(--glow);
+}
+
+.amap__agent--done {
+  opacity: 0.55;
+}
+
+.amap__glyph {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--line-mid);
+  border-radius: 50%;
+  font-size: 10px;
+}
+
+.amap__agent--working .amap__glyph {
+  background: var(--invert-bg);
+  color: var(--invert-ink);
+  border-color: var(--invert-bg);
+}
+
+.amap__agent-name {
+  color: var(--ink-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 120px;
+}
+
+.amap__agent-doing {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.amap__meta {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.amap__totals {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-ghost);
+  white-space: nowrap;
+}
+
+.amap__follow {
+  padding: 3px 9px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink-faint);
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.amap__follow.is-on {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.amap__stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.amap__scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+}
+
+.amap__rows {
+  position: relative;
+  min-width: 100%;
+  /* Faint circuit grid in the gutter where the agents swim. */
+  background:
+    linear-gradient(to right, transparent 149px, var(--line) 149px, var(--line) 150px, transparent 150px);
+}
+
+.amap__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.amap__row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-right: 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  white-space: nowrap;
+  animation: amap-row-in 380ms var(--ease-out) both;
+}
+
+.amap__row svg {
+  flex: none;
+  opacity: 0.6;
+}
+
+.amap__row--dir {
+  color: var(--ink-ghost);
+}
+
+.amap__row.is-touched {
+  color: var(--ink-dim);
+}
+
+.amap__row.is-edited {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.amap__row.is-guess {
+  font-style: italic;
+  color: var(--ink-ghost);
+}
+
+.amap__row--special {
+  color: var(--ink-dim);
+}
+
+.amap__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.amap__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink-ghost);
+}
+
+.amap__counts {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: auto;
+  padding-left: 8px;
+}
+
+.amap__count {
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 9.5px;
+  line-height: 15px;
+  color: var(--ink-faint);
+  font-weight: 400;
+  font-style: normal;
+}
+
+.amap__count--edit,
+.amap__count--write {
+  background: var(--invert-bg);
+  border-color: var(--invert-bg);
+  color: var(--invert-ink);
+}
+
+/* A touch lands: the row lights up and fades back. Re-keyed on every touch,
+   so the animation replays without any timer. */
+.amap__flash {
+  position: absolute;
+  inset: 1px 0 1px 150px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.02) 70%, transparent);
+  pointer-events: none;
+  animation: amap-flash 2.4s var(--ease-out) both;
+}
+
+.amap__empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  color: var(--ink-ghost);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+@keyframes amap-row-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+
+@keyframes amap-flash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* -- live run: chat and map side by side */
+.runview__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.runview__body .runview__scroll {
+  flex: 1;
+  min-width: 0;
+}
+
+.runview__map {
+  flex: none;
+  width: 46%;
+  min-width: 360px;
+  border-left: 1px solid var(--line);
+}
+
+/* -- replay */
+.mapreplay {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  animation: tentacode-fade-in-flat 240ms var(--ease-out) both;
+}
+
+.mapreplay__bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 18px 8px;
+}
+
+.mapreplay__title {
+  flex: 1;
+  min-width: 0;
+}
+
+.mapreplay__title h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mapreplay__controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mapreplay__controls .btn {
+  padding: 5px 10px;
+}
+
+.mapreplay__speed {
+  padding: 5px 6px;
+  background: var(--bg-sunken);
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius);
+  color: var(--ink-dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.mapreplay__scrub {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.mapreplay__scrub input {
+  flex: 1;
+  accent-color: #ffffff;
+}
+
+.mapreplay__pos {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-ghost);
+  white-space: nowrap;
+}
+
+.mapreplay .amap {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+
+/* ------------------------------------------------------------ folder picker */
+.ftree {
+  flex: none;
+}
+
+.ftree__heading {
+  padding-right: 10px;
+}
+
+.ftree__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.ftree__toggle:hover {
+  color: var(--ink-dim);
+}
+
+.ftree__current {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+
+.ftree__clear {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--line-mid);
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-dim);
+  cursor: pointer;
+}
+
+.ftree__clear:hover {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.ftree__panel {
+  padding: 0 8px 10px;
+}
+
+.ftree__search {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 6px;
+  padding: 6px 9px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-size: 12px;
+  outline: none;
+}
+
+.ftree__search:focus {
+  border-color: var(--line-strong);
+}
+
+.ftree__list {
+  max-height: 230px;
+  overflow-y: auto;
+}
+
+.ftree__row {
+  display: flex;
+  align-items: center;
+  padding-left: calc(var(--depth, 0) * 12px);
+  border-radius: 3px;
+}
+
+.ftree__row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.ftree__row.is-active {
+  background: var(--invert-bg);
+}
+
+.ftree__row.is-active .ftree__name,
+.ftree__row.is-active .ftree__caret,
+.ftree__row.is-active .ftree__n {
+  color: var(--invert-ink);
+}
+
+.ftree__row.is-path .ftree__name {
+  color: var(--ink);
+}
+
+.ftree__caret {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-faint);
+  cursor: pointer;
+}
+
+.ftree__caret.is-leaf {
+  visibility: hidden;
+}
+
+.ftree__name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px 3px 0;
+  border: 0;
+  background: none;
+  color: var(--ink-dim);
+  font: 12px var(--font-mono);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ftree__row--flat .ftree__name {
+  padding-left: 6px;
+}
+
+.ftree__name > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ftree__flatpath {
+  direction: rtl;
+  text-align: left;
+}
+
+.ftree__n {
+  flex: none;
+  font-size: 10px;
+  color: var(--ink-faint);
+}
+
+/* The link to the Keys page, beside the crew picker. */
+.composer__keys {
+  font: 11px var(--font-mono);
+  color: var(--ink-dim);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  align-self: center;
+}
+.composer__keys:hover {
+  color: var(--ink);
+}

@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crews · Tentacode</title>
+    <style>
+      :root {
+        --bg: #0b0b0c;
+        --raised: #141416;
+        --line: #26262a;
+        --line-strong: #4a4a52;
+        --ink: #f2f2f3;
+        --dim: #a9a9b2;
+        --faint: #6f6f7a;
+        --mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.55 system-ui, 'Segoe UI', sans-serif; }
+      main { max-width: 780px; margin: 0 auto; padding: 36px 20px 60px; }
+      h1 { font-size: 22px; margin: 0 0 4px; }
+      h2 { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); font-weight: 500; margin: 30px 0 10px; }
+      h3 { font-size: 15px; margin: 0 0 4px; font-weight: 600; }
+      p { margin: 0 0 10px; color: var(--dim); }
+      a { color: inherit; }
+      .card { background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+      .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      .field { display: grid; grid-template-columns: 190px 1fr; gap: 6px 12px; align-items: center; margin: 10px 0; }
+      .field > span { font: 12px var(--mono); color: var(--dim); }
+      @media (max-width: 620px) { .field { grid-template-columns: 1fr; } }
+      input, select { background: var(--bg); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 6px; padding: 8px 10px; font: 13px var(--mono); min-width: 0; }
+      input:focus, select:focus, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+      .grow { flex: 1 1 200px; }
+      button { background: var(--ink); color: var(--bg); border: 0; border-radius: 6px; padding: 9px 14px; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+      button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line-strong); font-weight: 500; }
+      button:disabled { opacity: 0.5; cursor: default; }
+      .state { font: 12px var(--mono); padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--dim); white-space: nowrap; }
+      .state.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+      .note { font: 12px/1.5 var(--mono); color: var(--faint); margin: 8px 0 0; }
+      .msg { margin-top: 12px; padding: 9px 11px; border-radius: 6px; border: 1px solid var(--line-strong); font: 12.5px/1.5 var(--mono); white-space: pre-wrap; }
+      .msg.bad { border-style: dashed; }
+      .msg:empty { display: none; }
+      table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+      td, th { text-align: left; padding: 7px 8px 7px 0; border-top: 1px solid var(--line); vertical-align: top; }
+      th { font: 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); font-weight: 500; border-top: 0; }
+      td.role { white-space: nowrap; font-weight: 600; }
+      td.model { white-space: nowrap; font: 12.5px var(--mono); }
+      td.what { color: var(--dim); font-size: 13px; }
+      .hide { display: none; }
+      .crew table { table-layout: fixed; }
+      .crew td.role { width: 24%; white-space: normal; }
+      .crew td.model { width: 34%; white-space: normal; overflow-wrap: anywhere; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Crews</h1>
+      <p>Who is in each crew, and the model each one runs on. A change applies to the next conversation you start, never to one that is running. Keys are on the <a href="/keys">Keys page</a>.</p>
+
+      <h2>1. The coders</h2>
+      <div class="card">
+        <p>In a crew with worker coders, the lead writes the tests and these coders write the code that has to pass them.</p>
+        <div class="field">
+          <span>Who writes the code</span>
+          <select id="coder" aria-label="Who writes the code">
+            <option value="deepseek">DeepSeek, through the DeepSeek API (your key)</option>
+            <option value="agy">Gemini, through your Google AI Pro subscription</option>
+          </select>
+        </div>
+        <div class="field" id="rowdeepseek">
+          <span>DeepSeek model</span>
+          <div class="row">
+            <select id="dsmodel" class="grow" aria-label="DeepSeek model"></select>
+            <span id="dsstate" class="state">checking</span>
+          </div>
+        </div>
+        <div class="field" id="rowagy">
+          <span>Gemini model and effort</span>
+          <div class="row">
+            <input id="agymodel" class="grow" list="agymodels" spellcheck="false" placeholder="a model id; empty = the program's default" aria-label="Gemini model" />
+            <datalist id="agymodels"></datalist>
+            <select id="agyeffort" aria-label="Gemini effort">
+              <option value="">default</option>
+              <option value="low">low</option>
+              <option value="medium">medium</option>
+              <option value="high">high</option>
+              <option value="xhigh">xhigh</option>
+            </select>
+            <button id="agylist" class="ghost" type="button">List the models</button>
+            <span id="agystate" class="state">checking</span>
+          </div>
+        </div>
+        <div class="field">
+          <span>If they cannot be reached</span>
+          <select id="fallback" aria-label="Who codes when the coders cannot be reached">
+            <option value="haiku">Claude coders step in (the Coder member, below)</option>
+            <option value="gemini">Gemini with a key, then Claude coders</option>
+            <option value="gemini-only">Gemini with a key only: no Claude coder</option>
+          </select>
+        </div>
+        <div class="field">
+          <span>How they work</span>
+          <select id="coding" aria-label="How the coders work">
+            <option value="agents">As agents: the lead assigns a module to each; they read, edit in place and run the check (fast)</option>
+            <option value="tests">Against tests: the lead writes a test per file; they write the file until it passes (strict, slower)</option>
+          </select>
+        </div>
+        <div class="field">
+          <span>How many at once</span>
+          <select id="coders" aria-label="How many coders work at once"></select>
+        </div>
+        <div class="row"><button id="savecoders" type="button">Save</button></div>
+        <p class="note">As agents, DeepSeek coders use Tentacode's own tools and can run only the check; Gemini through Google AI Pro edits with the program's own tools, with its command tool switched off.</p>
+        <div id="codersmsg" class="msg" role="status"></div>
+      </div>
+
+      <h2>2. The lead</h2>
+      <div class="card">
+        <p>The lead is the model you choose for the conversation itself (Opus is what the crew was measured with). It writes the tests and judges the result.</p>
+        <div class="field">
+          <span>How hard it thinks</span>
+          <select id="effort" aria-label="The lead's effort"></select>
+        </div>
+        <div class="field">
+          <span>How it works</span>
+          <select id="way" aria-label="How the lead works">
+            <option value="auto">It decides by the size of the request</option>
+            <option value="loop">Always the tests and the coders</option>
+            <option value="builder">Always the builder alone</option>
+          </select>
+        </div>
+        <div class="row"><button id="savelead" type="button">Save</button></div>
+        <p class="note">Higher effort means stricter tests and a slower start: in the measured runs, most of a run's time was the lead thinking and writing tests.</p>
+        <div id="leadmsg" class="msg" role="status"></div>
+      </div>
+
+      <h2>3. The Claude members</h2>
+      <div class="card">
+        <p>The other members are Claude models on your Claude subscription. Each has a model it was measured with; you can give it another.</p>
+        <table>
+          <thead><tr><th>Member</th><th>Model</th><th>What it does</th></tr></thead>
+          <tbody id="members"></tbody>
+        </table>
+        <div class="row" style="margin-top: 12px">
+          <button id="savemembers" type="button">Save</button>
+          <button id="resetmembers" class="ghost" type="button">Back to the measured models</button>
+        </div>
+        <div id="membersmsg" class="msg" role="status"></div>
+      </div>
+
+      <h2>4. The crews as they are now</h2>
+      <p>Which crew a conversation uses is chosen when you start it, beside the message box.</p>
+      <div id="crews"></div>
+    </main>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const api = async (path, method, body) => {
+        const res = await fetch('/api' + path, { method: method || 'GET', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || res.status + ' ' + res.statusText);
+        return data;
+      };
+      const say = (el, text, bad) => { el.textContent = text || ''; el.classList.toggle('bad', Boolean(bad)); };
+      const el = (tag, props, kids) => {
+        const n = Object.assign(document.createElement(tag), props || {});
+        for (const k of kids || []) n.append(k);
+        return n;
+      };
+      const state = (node, on, text) => { node.textContent = text; node.classList.toggle('on', Boolean(on)); };
+      const WHAT = {
+        builder: 'Does a whole request alone, in one go: code, tests, running them.',
+        scout: 'Finds where things are in an existing project. Read-only.',
+        planner: 'Turns a large request into the steps the coders work through.',
+        coder: 'A Claude coder: writes the files of a step and runs its check.',
+        tester: 'Runs existing tests against a change and writes missing ones.',
+        reviewer: 'Reads the finished change against the request and files defects.',
+      };
+      let crew = null;
+      let keys = null;
+
+      function showCoderRows() {
+        $('rowdeepseek').classList.toggle('hide', $('coder').value !== 'deepseek');
+        $('rowagy').classList.toggle('hide', $('coder').value !== 'agy');
+      }
+      $('coder').onchange = showCoderRows;
+
+      function render() {
+        const s = crew.settings;
+        // 1. the coders
+        $('coder').value = keys.coder;
+        $('fallback').value = keys.fallback;
+        $('coders').replaceChildren(...Array.from({ length: 10 }, (_, i) => el('option', { value: String(i + 1), textContent: String(i + 1) })));
+        $('coders').value = String(s.coders);
+        $('coding').value = s.coding;
+        const ds = keys.services.deepseek;
+        state($('dsstate'), ds.usable, ds.usable ? 'key works' : ds.why || 'not set up');
+        if (![...$('dsmodel').options].some((o) => o.value === ds.model)) $('dsmodel').append(el('option', { value: ds.model, textContent: ds.model || '(none yet)' }));
+        $('dsmodel').value = ds.model;
+        const a = keys.agy;
+        state($('agystate'), a.usable, a.installed ? 'program installed' : 'not installed');
+        if (document.activeElement !== $('agymodel')) $('agymodel').value = a.model;
+        $('agyeffort').value = a.effort;
+        showCoderRows();
+        // 2. the lead
+        $('effort').replaceChildren(...crew.efforts.map((e) => el('option', { value: e, textContent: e })));
+        $('effort').value = s.leadEffort;
+        $('way').value = s.way;
+        // 3. the Claude members
+        $('members').replaceChildren(
+          ...Object.keys(crew.memberDefaults).map((name) => {
+            const pick = el('select', { id: 'm-' + name, ariaLabel: 'Model of the ' + name }, crew.memberModels.map((m) => el('option', { value: m, textContent: m + (m === crew.memberDefaults[name] ? ' (measured)' : '') })));
+            pick.value = s.models[name];
+            return el('tr', {}, [el('td', { className: 'role', textContent: name[0].toUpperCase() + name.slice(1) }), el('td', { className: 'model' }, [pick]), el('td', { className: 'what', textContent: WHAT[name] || '' })]);
+          }),
+        );
+        // 4. the crews
+        $('crews').replaceChildren(
+          ...crew.crews.map((c) => {
+            const rows = [el('tr', {}, [el('td', { className: 'role', textContent: 'Lead' }), el('td', { className: 'model', textContent: 'your choice, effort ' + c.leadEffort }), el('td', { className: 'what', textContent: 'The model of the conversation. Writes the tests, judges the result.' })])];
+            if (c.workers) {
+              c.workers.chain.forEach((w, i) => {
+                const model = (w.model || 'default model') + (w.effort ? ', effort ' + w.effort : '');
+                rows.push(el('tr', {}, [
+                  el('td', { className: 'role', textContent: i === 0 ? c.workers.size + ' coders' : 'then' }),
+                  el('td', { className: 'model', textContent: model }),
+                  el('td', { className: 'what', textContent: w.label + (w.usable ? ': ready.' : ': cannot work now (' + w.why + ').') + (i === 0 ? (c.coding === 'agents' ? ' Each works as an agent on the module the lead assigns it.' : ' They start by themselves when the lead records a test.') : ' Tried when the first cannot be reached.') }),
+                ]));
+              });
+            }
+            for (const m of c.members) rows.push(el('tr', {}, [el('td', { className: 'role', textContent: m.label }), el('td', { className: 'model', textContent: m.model }), el('td', { className: 'what', textContent: WHAT[m.name] || '' })]));
+            return el('div', { className: 'card crew' }, [el('h3', { textContent: c.label }), el('p', { textContent: c.about }), el('table', {}, [el('tbody', {}, rows)])]);
+          }),
+        );
+      }
+
+      async function load() {
+        [crew, keys] = await Promise.all([api('/crew'), api('/keys')]);
+        render();
+        // The models the DeepSeek key can use, asked of DeepSeek itself.
+        if (keys.services.deepseek.usable) {
+          try {
+            const { models } = await api('/keys/deepseek/models');
+            const cur = keys.services.deepseek.model;
+            $('dsmodel').replaceChildren(...[...new Set([cur, ...models].filter(Boolean))].map((m) => el('option', { value: m, textContent: m })));
+            $('dsmodel').value = cur;
+          } catch (e) { state($('dsstate'), false, 'could not list the models'); }
+        }
+      }
+
+      $('agylist').onclick = async () => {
+        $('agylist').disabled = true; say($('codersmsg'), 'Asking the program which models your account has (a few seconds)...');
+        try {
+          const d = await api('/keys/agy/check', 'POST');
+          const ids = [...new Set(String(d.check.models.text).match(/\b(?:gemini|claude|gpt)-[a-z0-9][a-z0-9.-]*/g) || [])];
+          $('agymodels').replaceChildren(...ids.map((m) => el('option', { value: m })));
+          say($('codersmsg'), ids.length ? ids.length + ' models found: click the model box and choose one.\n' + ids.join('  ') : 'The program listed no models: it is probably not signed in. Run agy once in a terminal and sign in.', !ids.length);
+        } catch (e) { say($('codersmsg'), e.message, true); }
+        $('agylist').disabled = false;
+      };
+
+      $('savecoders').onclick = async () => {
+        $('savecoders').disabled = true;
+        try {
+          const who = $('coder').value;
+          if (who === 'deepseek' && $('dsmodel').value && $('dsmodel').value !== keys.services.deepseek.model) await api('/keys/deepseek/settings', 'POST', { model: $('dsmodel').value });
+          if (who === 'agy') await api('/keys/agy/settings', 'POST', { model: $('agymodel').value.trim(), effort: $('agyeffort').value });
+          await api('/keys/fallback', 'POST', { fallback: $('fallback').value });
+          await api('/keys/coder', 'POST', { coder: who });
+          await api('/crew/settings', 'POST', { coders: Number($('coders').value), coding: $('coding').value });
+          await load();
+          const bad = who === 'agy' ? !keys.agy.usable : !keys.services.deepseek.usable;
+          say($('codersmsg'), bad ? 'Saved, but these coders cannot work yet: ' + (who === 'agy' ? keys.agy.why : keys.services.deepseek.why) + '.' : 'Saved. The next conversation uses these coders.', bad);
+        } catch (e) { say($('codersmsg'), e.message, true); }
+        $('savecoders').disabled = false;
+      };
+      $('savelead').onclick = async () => {
+        try { crew = await api('/crew/settings', 'POST', { leadEffort: $('effort').value, way: $('way').value }); render(); say($('leadmsg'), 'Saved.'); } catch (e) { say($('leadmsg'), e.message, true); }
+      };
+      const saveMembers = async (models, text) => {
+        try { crew = await api('/crew/settings', 'POST', { models }); render(); say($('membersmsg'), text); } catch (e) { say($('membersmsg'), e.message, true); }
+      };
+      $('savemembers').onclick = () => saveMembers(Object.fromEntries(Object.keys(crew.memberDefaults).map((n) => [n, $('m-' + n).value])), 'Saved.');
+      $('resetmembers').onclick = () => saveMembers(crew.memberDefaults, 'Back to the models the crew was measured with.');
+
+      load().catch((e) => say($('codersmsg'), 'Could not load: ' + e.message, true));
+    </script>
+  </body>
+</html>

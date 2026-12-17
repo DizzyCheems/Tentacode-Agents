@@ -1,0 +1,369 @@
+/* ---------------------------------------------------------------- Lanes view
+   One row per process; its cards, full size, in the order it reached them. */
+
+.lanes {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.05) 1px, transparent 0) 0 0 / 22px 22px,
+    var(--bg);
+}
+
+.lanes__bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.lanes__legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+
+.lanes__lg {
+  display: inline-block;
+  width: 22px;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.55);
+  margin-left: 8px;
+}
+
+.lanes__lg--affects {
+  border-top-style: dashed;
+}
+
+.lanes__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 0 40px;
+}
+
+.lanes__empty,
+.lanes__idle {
+  margin: 14px 18px;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+/* -- one lane */
+.lane {
+  display: flex;
+  align-items: flex-start;
+  border-bottom: 1px solid var(--line);
+}
+
+.lane__agent {
+  flex: none;
+  position: sticky;
+  left: 0;
+  width: 210px;
+  box-sizing: border-box;
+  margin: 14px 0 14px 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+}
+
+.lane.is-working .lane__agent {
+  border-color: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 22px rgba(255, 255, 255, 0.14);
+}
+
+.lane__who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.lane__who > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lane__who strong {
+  font-size: 13px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lane__glyph {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line-mid);
+  border-radius: 50%;
+  font: 600 14px var(--font-mono);
+}
+
+.lane.is-working .lane__glyph {
+  background: #fff;
+  color: #000;
+}
+
+.lane__status {
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+
+.lane.is-working .lane__status {
+  color: var(--ink);
+}
+
+.lane__now {
+  margin: 10px 0 0;
+  font: 11.5px var(--font-mono);
+  color: var(--ink-dim);
+  word-break: break-all;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.lane__stats {
+  margin: 10px 0 0;
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+
+.lane__stats b {
+  color: var(--ink-dim);
+  font-family: var(--font-mono);
+}
+
+.lane__track {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  overflow-x: auto;
+  padding: 14px 24px 14px 0;
+  scrollbar-width: thin;
+}
+
+.lane__empty {
+  align-self: center;
+  margin-left: 20px;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+.lane__earlier {
+  flex: none;
+  align-self: center;
+  margin-left: 16px;
+  padding: 6px 10px;
+  border: 1px dashed var(--line-mid);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-faint);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.lane__earlier:hover {
+  color: var(--ink);
+}
+
+.lane__step {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+}
+
+/* -- the arrow into a card: one step of the process's path */
+.lane__link {
+  position: relative;
+  flex: none;
+  width: 56px;
+  height: 20px;
+  margin-top: 26px;
+}
+
+.lane__link svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.lane__linkpath,
+.lane__downpath {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.3);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.lane__linkhead {
+  fill: rgba(255, 255, 255, 0.45);
+}
+
+.lane__link.is-live .lane__linkpath {
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+  animation: lane-flow 0.6s linear infinite;
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.7));
+}
+
+.lane__link.is-live .lane__linkhead {
+  fill: #fff;
+}
+
+.lane__n {
+  position: absolute;
+  left: 50%;
+  top: -14px;
+  transform: translateX(-60%);
+  font: 10px var(--font-mono);
+  color: var(--ink-faint);
+}
+
+.lane__link.is-live .lane__n {
+  color: var(--ink);
+}
+
+@keyframes lane-flow {
+  to {
+    stroke-dashoffset: -11;
+  }
+}
+
+.lane__col {
+  display: flex;
+  flex-direction: column;
+  width: 360px;
+}
+
+.lane__card .tcard {
+  height: 330px;
+  max-height: none;
+}
+
+.lane__card .tcard__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* -- under a changed card: where the change lands next */
+.lane__affects {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-left: 22px;
+}
+
+.lane__down {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.lane__down svg {
+  width: 20px;
+  height: 34px;
+  overflow: visible;
+}
+
+.lane__downpath {
+  stroke-dasharray: 4 4;
+}
+
+.lane__affects.is-fresh .lane__downpath {
+  stroke: #fff;
+  stroke-width: 2;
+  animation: lane-flow 0.6s linear infinite;
+}
+
+.lane__affects.is-fresh .lane__linkhead,
+.lane__affects.is-fresh .lane__down {
+  fill: #fff;
+  color: var(--ink);
+}
+
+.lane__chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.lane__chip {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 6px;
+  padding: 6px 9px;
+  border: 1px dashed var(--line-mid);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  color: var(--ink-dim);
+  font-size: 11px;
+  min-width: 0;
+}
+
+.lane__affects.is-fresh .lane__chip {
+  border-style: solid;
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.lane__chip.is-touched {
+  border-style: solid;
+}
+
+.lane__chip b {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lane__chip code {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  font: 10.5px var(--font-mono);
+  color: var(--ink-faint);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lane__chip--more {
+  display: block;
+  border-style: dotted;
+  color: var(--ink-faint);
+}
+
+/* Cards scrolled out of view fade under the agent card instead of being cut off. */
+.lane__track {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 28px);
+  mask-image: linear-gradient(90deg, transparent 0, #000 28px);
+}

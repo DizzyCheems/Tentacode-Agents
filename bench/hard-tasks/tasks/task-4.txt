@@ -1,0 +1,22 @@
+Add three things to this spreadsheet formula engine (README.md says what is there). Everything that works today must keep working: `npm test` still passes, with new tests for the new parts.
+
+1. COLUMNS. `insertColumn(col)` and `deleteColumn(col)` on a sheet, where `col` is a column letter such as "B" (either case). They do for columns what insertRow and deleteRow do for rows.
+- insertColumn puts an empty column before that column: cells in it and to its right move one column right, and every formula's references follow. A range grows when the new column falls inside it: "=SUM(A1:C1)" becomes "=SUM(A1:D1)" after insertColumn("B").
+- deleteColumn removes that column: cells to its right move left and references follow. A reference to a cell of the removed column becomes #REF! in the formula text ("=B1+1" becomes "=#REF!+1") and that formula's value is { error: "#REF!" }. A range loses the removed column ("=SUM(A1:D1)" becomes "=SUM(A1:C1)" after deleteColumn("B"); "=SUM(B1:D1)" becomes "=SUM(B1:C1)" after deleteColumn("B"); "=SUM(A1:B1)" becomes "=SUM(A1:A1)" after deleteColumn("B")); when nothing of the range is left it becomes #REF!.
+- Like the row operations, they recompute the sheet and do not call the onChange listeners.
+
+2. CONDITIONAL FUNCTIONS. SUMIF(range, criterion, sumRange), COUNTIF(range, criterion) and AVERAGEIF(range, criterion, averageRange); the third argument is optional.
+- The criterion is a number (it matches cells equal to that number), a text (it matches cells holding that text, without regard to case), or a text that starts with one of the comparisons >, >=, <, <=, <>, = followed by a number or a text: ">5", "<=3", "<>done", "=3".
+- A cell holding a number is compared as a number, a cell holding text as text. A comparison with >, >=, < or <= against a number matches only cells that hold numbers. An empty cell never matches any criterion.
+- With a third argument (a range of the same shape as the first), the values added or averaged are those at the same positions as the matching cells; a text or an empty cell there adds nothing and is not counted in the average. Without it, the matching cells themselves are used.
+- AVERAGEIF with no number to average is #DIV/0!.
+
+3. NAMED RANGES.
+- `sheet.name(name, range)` gives a name to a cell or a range: `sheet.name("Sales", "B2:B10")`. A name starts with a letter and holds letters, digits and underscores; names are not case-sensitive. A name that looks like a cell reference ("A1"), or is TRUE or FALSE, or is otherwise not valid, makes `name` throw an Error. `sheet.name(name, null)` removes the name.
+- `sheet.names()` returns an object: each name in upper case, with its range as text ({ SALES: "B2:B10" }).
+- A formula may use a name wherever it could use the range: "=SUM(Sales)". An unknown name in a formula is #NAME?.
+- Names follow inserted and deleted rows and columns the way formulas do ("B2:B10" becomes "B3:B11" after insertRow(1)). A name whose whole range is deleted stays, with the range "#REF!", and a formula that uses it has the value { error: "#REF!" }.
+- A formula that uses a name is evaluated again when a cell of the named range changes, and when the name is set, changed or removed.
+- Names are kept by toJSON() and restored by createSheet(saved).
+
+ALSO: README.md says how to use the three; the new code keeps to the existing split into modules.

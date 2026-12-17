@@ -1,0 +1,24 @@
+{
+  "name": "tentacode-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "scan": "node src/scan-cli.js",
+    "verify": "node scripts/verify-live.js",
+    "verify:ui": "node scripts/verify-ui.js",
+    "verify:run": "node scripts/verify-run.js",
+    "probe:modes": "node scripts/probe-modes.js",
+    "verify:missions": "node scripts/verify-missions.js",
+    "verify:agents": "node scripts/verify-agents.js"
+  },
+  "dependencies": {
+    "chokidar": "^4.0.3",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}
